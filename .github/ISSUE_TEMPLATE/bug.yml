@@ -1,0 +1,24 @@
+name: Bug report
+description: Report unexpected kit behavior with a sanitized reproduction.
+body:
+  - type: markdown
+    attributes:
+      value: Use Security > Report a vulnerability for security issues. Omit secrets, private paths, logs and mission records.
+  - type: input
+    id: versions
+    attributes:
+      label: Kit version, OS, client and Python version if used
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Minimal sanitized files and steps in a disposable project
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true

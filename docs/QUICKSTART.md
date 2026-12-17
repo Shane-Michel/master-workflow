@@ -1,0 +1,178 @@
+# MASTER Workflow Kit for Codex
+
+Version: 1.2.1 | Updated: 2026-12-17 | State schema: 2
+
+Choose **manual setup** for plain Markdown or **source setup** to preview a diff with Python. Both paths lead to the same project files. Try a disposable folder first. The examples use a POSIX shell, available on macOS and Linux. You can copy files with a file manager.
+
+## Manual setup
+
+1. On the [release page](https://github.com/Shane-Michel/master-workflow/releases/tag/v1.2.1), download **master-workflow-v1.2.1.zip** and its `.sha256` file. Skip GitHub’s automatic “Source code” archives. Those contain developer sources and a maintenance `AGENTS.md`. From the download directory, run `shasum -a 256 -c master-workflow-v1.2.1.zip.sha256` or `sha256sum -c master-workflow-v1.2.1.zip.sha256`. Expect `OK`. Stop on mismatch.
+2. Extract the ZIP into a new empty folder **beside** your project. The archive contains files directly at the top level. If you already have this guide in the extracted bundle, the remaining steps work offline.
+3. Back up any existing instructions. Copy `MASTER.md` to the project root. If one exists, compare and merge local edits first. Copy `LICENSE` as `licenses/MASTER-Workflow-Kit.txt`, creating the folder if needed. Preserve the project’s own license. Keep this notice with distributed copies.
+4. **New setup only** with no root rules or override, copy the bundle’s generated `AGENTS.md` into the root. Never install the kit repository’s maintenance instructions.
+5. **Existing rules** stay in place. Merge the full contents of `AGENTS.addition.md` once into the active instructions. If the two lines below already surround a block, replace that entire span, including both lines. Keep project-specific rules outside it. Check for an older “Autonomous mission workflow” section and reconcile it before merging. Leave the addition file in the bundle.
+
+```text
+<!-- BEGIN MASTER WORKFLOW -->
+<!-- END MASTER WORKFLOW -->
+```
+
+For example, your sample folder can start empty.
+
+```text
+Before                         After
+ticket-demo/                   ticket-demo/
+                               ├── AGENTS.md
+                               ├── MASTER.md
+                               └── licenses/
+                                   └── MASTER-Workflow-Kit.txt
+```
+
+Check the diff, including new files, before starting Codex. From the project root to your working directory, Codex selects at most one instruction file per directory. A nonempty `AGENTS.override.md` takes priority there. Closer instructions can change how root rules apply. Inspect each relevant scope, reconcile conflicts with the project owner and ensure one effective loader. The loader tells Codex to read `MASTER.md`. Adding a fallback filename alone won’t load two files at the same level.
+
+## Source setup
+
+Use Git and Python 3.10 or later. The tool uses only the standard library. Start in a directory where you can create a new checkout. Cloning writes the kit and `mktemp` creates a separate empty target in your system temporary directory. Keep the same shell open. Stop if any command fails.
+
+```sh
+target="" &&
+git clone --branch v1.2.1 --depth 1 "https://github.com/Shane-Michel/master-workflow.git" "master-workflow-kit" &&
+cd "master-workflow-kit" &&
+python3 --version &&
+target="$(mktemp -d)" &&
+printf '%s\n' "$target" &&
+python3 scripts/kit.py inspect "$target" &&
+python3 scripts/kit.py update "$target"
+```
+
+Inspect reads root files and reports known baselines. Update without `--apply` prints a local preview and leaves the target untouched. Expect a missing MASTER and proposals for two files. Check the target path, each change, any warnings and the source tag. Keep diffs private. Stop if anything looks wrong.
+
+Stop concurrent writers. Apply writes the two instruction files as needed and a private backup. The next two commands create the notice directory and copy the MIT text separately. The final commands only read.
+
+```sh
+test -n "$target" &&
+python3 scripts/kit.py update "$target" --apply &&
+mkdir -p "$target/licenses" &&
+cp -i "LICENSE" "$target/licenses/MASTER-Workflow-Kit.txt" &&
+python3 scripts/kit.py inspect "$target" &&
+python3 scripts/kit.py update "$target"
+```
+
+Expect `recognized baseline`, a managed loader and then `Already current`. The updater only checks the root. Review nested instructions as in manual setup. For the rest of this guide open the printed target folder in Codex and run `cd "$target"` in your shell.
+
+## Check the loader
+
+Keep `.master/` and `.master-workflow-*/` out of Git and shared archives. Add those patterns to local Git excludes or your project ignore rules before starting work. They can contain private mission history, diffs, paths, journals and backups. Keep them available locally for recovery. Never store credentials in them.
+
+Open a fresh Codex session in the target and send this prompt.
+
+```text
+Read only. Before opening additional files, identify the project instructions
+already in effect and what they ask you to load. Then read the applicable
+instructions and root MASTER.md. Report its version, the active scope, and
+one verification rule. List available subagent, model and resume controls.
+If supported, ask one read-only scout to list likely test commands and collect
+its answer. Otherwise inspect directly. Do not edit, create mission state,
+change settings or run project scripts. Mark unconfirmed capabilities unknown.
+```
+
+Look for the loader, version 1.2.1, and a rule such as checking which tests actually ran. An empty folder may have no test commands. A scout start alone does not establish a result. Separate confirmed controls from requests. Reading a named file on demand does not prove automatic discovery. If the loader was missing, follow troubleshooting below.
+
+## First task
+
+In the installed **disposable** project, create these three files. In a source checkout the same samples live in `examples/count-open/`. Use an empty target because these commands write files.
+
+```sh
+cat > tickets.txt <<'EOF'
+open Fix sort order
+closed Update help
+open Add export
+EOF
+cat > count.sh <<'EOF'
+#!/bin/sh
+awk '$1 == "open" { count++ } END { print count + 0 }' "$1"
+EOF
+cat > test.sh <<'EOF'
+#!/bin/sh
+set -eu
+actual=$(sh count.sh tickets.txt)
+test "$actual" = 2
+printf '%s\n' 'PASS: 2 open tickets'
+EOF
+sh test.sh
+printf 'OPEN Fix sort order\n' | sh count.sh -
+```
+
+Expected baseline output is `PASS: 2 open tickets` followed by `0`. That zero reproduces the bug. Now send this prompt to Codex.
+
+```text
+Read the project instructions and MASTER.md. Fix count.sh so the first field
+matches open regardless of case. Add a failing regression to test.sh first.
+Preserve the original check and input. Run both checks after the fix.
+Work locally without delegation. Report the diff, commands, exit results and
+anything skipped. Do not commit or publish.
+```
+
+Run `sh test.sh` yourself and repeat the final pipeline above. After a successful fix expect exit zero and a count of `1` for the uppercase input. Check that the added test really exercises uppercase and would fail on the old script. Review the file contents and command transcript. In Git, use `git status --short`, `git diff` and `git diff --cached` and open untracked files separately. A proposed command or zero discovered tests provides no evidence of the fix.
+
+## Feature and resume prompts
+
+For a larger change, try this in the same sample.
+
+```text
+Follow MASTER.md. Add an optional status argument to count.sh, defaulting
+to open. Verify closed returns 1 and the previous cases still pass. If native
+subagents are available, delegate a read-only edge-case review and verify
+the result yourself. Otherwise work sequentially. Keep changes local.
+Record the tested inputs, results and next step under .master/.
+```
+
+After interruption, select the matching chat if available or open the same project in a new session. Identify the mission by its objective and ID before continuing.
+
+```text
+Read the current project instructions and MASTER.md. Find the matching ticket
+counter mission under .master/missions/. Stop if the match is ambiguous.
+Check state.json, its previous checkpoint, evidence and handoff against the
+files, branch, environment, latest corrections, permissions and live activity.
+Preserve IDs, counters, deadline and scope. Recheck stale evidence. Never
+repeat an external action with an unknown outcome. Save the reconciled
+checkpoint and continue the next safe step.
+```
+
+Native resume depends on the client. A worker ID or process handle may differ from a session ID. Check the original process has stopped before starting another. Mission files help reconstruct progress. They cannot restart workers or restore lost source files.
+
+## Updates and removal
+
+Review a newer release and its changelog in a separate folder. Back up your current files. For a manual upgrade repeat the merge above. For a source upgrade clone the new reviewed tag, enter that checkout, set `target` to the intended absolute project path, and repeat inspect, preview, review, apply and recheck. Compare the notice too. A known older MASTER can be replaced. Preserve customized edits manually. Leave existing missions in place. This release keeps schema 2.
+
+**Rollback after a completed update** is manual. Find the printed `.master-workflow-backup-…` directory. Compare the saved originals and journal with the current files. Only changed files appear. A null original hash means that file was absent. Restore just the intended content, merging any newer edits. For a manual install use your own backup.
+
+**Safe removal** starts by stopping active work. Remove only the marked block from the active instructions. Retire a starter or root MASTER only after confirming it is kit-only and unused. Keep unrelated instructions, mission history and notices for any retained copies. Check the diff and reopen the session.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Loader ignored or rules conflict | Check the working directory, root, spelling, overrides, nested scopes and instruction size limit. Resolve conflicts, reopen and repeat the check. Explicitly request a read of both files if necessary. |
+| No agents or model controls | Work sequentially. Leave unconfirmed settings unknown. A prompt cannot enable unavailable controls. |
+| Duplicate, broken or legacy blocks | Back up the file. Check fences and comments. Consolidate the workflow into one complete pair of markers while preserving custom rules. Preview again. |
+| Unknown baseline or root override | Compare with a trusted release. Manually merge custom files and the effective override. Never add a local edit to the approved hashes. |
+| Pending update | Stop all writers and follow interruption recovery below. Do not discard the directory. |
+
+**Interruption recovery** is only for an unfinished source update. Individual file replacements can be interrupted. Ordinary errors attempt rollback. Inspect `.master-workflow-pending/`, its journal and originals privately and confirm the target belongs to this update. From the trusted kit checkout with the correct `target` set, run the following commands.
+
+```sh
+test -n "$target" &&
+python3 scripts/kit.py recover "$target" --apply &&
+python3 scripts/kit.py update "$target"
+```
+
+Recovery writes restored originals, moves newly installed files aside and renames the pending directory. Without a journal it treats preparation as unstarted. Unexpected changes or corrupt backups need manual comparison. Preview before retrying. There is no filesystem lock or power-loss guarantee.
+
+## Bundle and limits
+
+The ZIP includes `MASTER.md`, starter `AGENTS.md`, merge source `AGENTS.addition.md`, `LICENSE`, `QUICKSTART.md`, `CHANGELOG.md` and `manifest.json`. The manifest lists the release, schema and SHA-256 of each other file. Compare against a trusted source. A checksum alone cannot establish origin.
+
+The default workflow tracks up to three open workers, one delegation level, 32 starts, 96 task attempts, three attempts per task and 72 elapsed hours per mission. Runtime limits may be lower. These instructions cannot enforce quotas, guarantee parallel work or keep a process running.
+
+Optional online references from OpenAI cover [instruction discovery](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents), [long-running work](https://learn.chatgpt.com/docs/long-running-work) and [non-interactive sessions](https://learn.chatgpt.com/docs/non-interactive-mode).

@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest an improvement to the workflow or tools.
+body:
+  - type: textarea
+    id: example
+    attributes:
+      label: What task is difficult today?
+      description: Use a sanitized example without private project information.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior and a check that would demonstrate it
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Impact on existing projects and fallback options

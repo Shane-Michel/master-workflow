@@ -1,0 +1,10 @@
+.master/
+dist/
+__pycache__/
+.DS_Store
+.master-workflow-*/
+/master-workflow-*.zip
+/master-workflow-*.zip.sha256
+.env
+.env.*
+*.bak

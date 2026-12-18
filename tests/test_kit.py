@@ -198,10 +198,47 @@ kit.main()
         self.cli("update", self.target, "--apply", ok=False)
         self.assertEqual(snapshot, self.snapshot())
 
-    def test_real_release_round_trip(self):
+    def use_release_sources(self):
         source = Path(__file__).resolve().parents[1]
-        for name in self.sources:
+        for name in (*self.sources, "baselines.sha256"):
             shutil.copyfile(source / name, self.root / name)
+        return source
+
+    def test_schema_two_upgrade_preserves_interrupted_mission(self):
+        self.use_release_sources()
+        mission = self.target / ".master/missions/interrupted"
+        mission.mkdir(parents=True)
+        for seq, name in enumerate(("state.previous.json", "state.json"), start=7):
+            state = {"schema_version": 2, "instructions_version": "1.2.1",
+                     "mission_id": "interrupted", "checkpoint": {"sequence": seq},
+                     "deadline_at": "2026-12-19T12:00:00Z", "runtime": {"client": None},
+                     "counters": {"worker_starts": 31, "task_attempts": 95},
+                     "tasks": [{"id": "T1", "status": "RUNNING", "assignment_id": "A3"}],
+                     "extension": {"retain": True}}
+            (mission / name).write_text(json.dumps(state))
+        (mission / "verification.md").write_text("C1 passed before the correction")
+        self.a.write_bytes(b"Local rules\n" + self.loader + b"More rules\n")
+        self.m.write_bytes(self.master)
+        known = self.root / "baselines.sha256"
+        with known.open("a") as out:
+            out.write(hashlib.sha256(self.master).hexdigest() + "\n")
+        before = self.snapshot()
+        self.assertIn("Preview only", self.cli("update", self.target))
+        self.assertEqual(self.snapshot(), before)
+        self.apply_update()
+        after = self.snapshot()
+
+        def history(snapshot):
+            return {p: value for p, value in snapshot.items() if p.parts[0] == ".master"}
+
+        self.assertEqual(history(before), history(after))
+        loader = (self.root / "templates/AGENTS.addition.md").read_bytes()
+        self.assertEqual(self.a.read_bytes(), b"Local rules\n" + loader + b"More rules\n")
+        self.assertIn("recognized baseline", self.cli("inspect", self.target))
+        self.assertIn("Already current", self.apply_update())
+
+    def test_real_release_round_trip(self):
+        source = self.use_release_sources()
         self.cli("validate")
         self.cli("package")
         version = json.loads((source / "release.json").read_bytes())["version"]
@@ -216,6 +253,12 @@ kit.main()
             manifest = json.loads(archive.read("manifest.json"))
             self.assertEqual(manifest["sha256"]["LICENSE"], hashlib.sha256(notice).hexdigest())
             self.assertEqual(archive.read("AGENTS.md"), self.a.read_bytes())
+            example = archive.read("MASTER.md").split(b"```json", 1)[1].split(b"```", 1)[0]
+            state = json.loads(example)
+            self.assertEqual(state["schema_version"], 2)
+            self.assertEqual(state["instructions_version"], version)
+            self.assertEqual(state["limits"], {"max_open_workers": 3, "max_worker_starts": 32,
+                                               "max_task_attempts_total": 96, "max_attempts_per_task": 3})
         self.assertEqual(project_license.read_bytes(), b"Independent project terms")
         self.assertEqual(self.a.read_bytes(), b"# Project agent instructions\n\n" + loader)
         self.assertEqual(self.m.read_bytes(), (source / "templates/MASTER.md").read_bytes())

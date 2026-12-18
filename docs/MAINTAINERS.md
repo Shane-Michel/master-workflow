@@ -31,7 +31,7 @@ Preview only the intended disposable target. Follow the [source walkthrough](QUI
 
 ```sh
 cd dist
-zip="master-workflow-v1.2.1.zip"
+zip="master-workflow-v1.3.0.zip"
 shasum -a 256 "$zip" > "$zip.sha256"
 shasum -a 256 -c "$zip.sha256"
 ```

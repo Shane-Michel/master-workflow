@@ -1,12 +1,12 @@
 # MASTER Workflow Kit for Codex
 
-Version: 1.2.1 | Updated: 2026-12-17 | State schema: 2
+Version: 1.3.0 | Updated: 2026-12-18 | State schema: 2
 
 Choose **manual setup** for plain Markdown or **source setup** to preview a diff with Python. Both paths lead to the same project files. Try a disposable folder first. The examples use a POSIX shell, available on macOS and Linux. You can copy files with a file manager.
 
 ## Manual setup
 
-1. On the [release page](https://github.com/Shane-Michel/master-workflow/releases/tag/v1.2.1), download **master-workflow-v1.2.1.zip** and its `.sha256` file. Skip GitHub’s automatic “Source code” archives. Those contain developer sources and a maintenance `AGENTS.md`. From the download directory, run `shasum -a 256 -c master-workflow-v1.2.1.zip.sha256` or `sha256sum -c master-workflow-v1.2.1.zip.sha256`. Expect `OK`. Stop on mismatch.
+1. Use **master-workflow-v1.3.0.zip** from a trusted local build or download the ZIP and its `.sha256` file from [releases](https://github.com/Shane-Michel/master-workflow/releases) once published. Skip GitHub’s automatic “Source code” archives. Those contain developer sources and a maintenance `AGENTS.md`. For a downloaded release, run `shasum -a 256 -c master-workflow-v1.3.0.zip.sha256` or `sha256sum -c master-workflow-v1.3.0.zip.sha256` in the download directory. Expect `OK`. Stop on mismatch.
 2. Extract the ZIP into a new empty folder **beside** your project. The archive contains files directly at the top level. If you already have this guide in the extracted bundle, the remaining steps work offline.
 3. Back up any existing instructions. Copy `MASTER.md` to the project root. If one exists, compare and merge local edits first. Copy `LICENSE` as `licenses/MASTER-Workflow-Kit.txt`, creating the folder if needed. Preserve the project’s own license. Keep this notice with distributed copies.
 4. **New setup only** with no root rules or override, copy the bundle’s generated `AGENTS.md` into the root. Never install the kit repository’s maintenance instructions.
@@ -32,11 +32,11 @@ Check the diff, including new files, before starting Codex. From the project roo
 
 ## Source setup
 
-Use Git and Python 3.10 or later. The tool uses only the standard library. Start in a directory where you can create a new checkout. Cloning writes the kit and `mktemp` creates a separate empty target in your system temporary directory. Keep the same shell open. Stop if any command fails.
+Use Git and Python 3.10 or later. The tool uses only the standard library. From a reviewed local checkout, start at `python3 --version` below. For a published tag, start from the top in a directory where you can create a new checkout. Cloning writes the kit and `mktemp` creates a separate empty target in your system temporary directory. Keep the same shell open. Stop if any command fails.
 
 ```sh
 target="" &&
-git clone --branch v1.2.1 --depth 1 "https://github.com/Shane-Michel/master-workflow.git" "master-workflow-kit" &&
+git clone --branch v1.3.0 --depth 1 "https://github.com/Shane-Michel/master-workflow.git" "master-workflow-kit" &&
 cd "master-workflow-kit" &&
 python3 --version &&
 target="$(mktemp -d)" &&
@@ -70,13 +70,14 @@ Open a fresh Codex session in the target and send this prompt.
 Read only. Before opening additional files, identify the project instructions
 already in effect and what they ask you to load. Then read the applicable
 instructions and root MASTER.md. Report its version, the active scope, and
-one verification rule. List available subagent, model and resume controls.
+one verification rule. Report the active mode, available subagent, model,
+effort and resume controls, and any locked settings.
 If supported, ask one read-only scout to list likely test commands and collect
 its answer. Otherwise inspect directly. Do not edit, create mission state,
 change settings or run project scripts. Mark unconfirmed capabilities unknown.
 ```
 
-Look for the loader, version 1.2.1, and a rule such as checking which tests actually ran. An empty folder may have no test commands. A scout start alone does not establish a result. Separate confirmed controls from requests. Reading a named file on demand does not prove automatic discovery. If the loader was missing, follow troubleshooting below.
+Look for the loader, version 1.3.0, and a rule such as checking which tests actually ran. An empty folder may have no test commands. A scout start alone does not establish a result. Separate confirmed controls from requests. Reading a named file on demand does not prove automatic discovery. If the loader was missing, follow troubleshooting below.
 
 ## First task
 
@@ -115,6 +116,19 @@ anything skipped. Do not commit or publish.
 
 Run `sh test.sh` yourself and repeat the final pipeline above. After a successful fix expect exit zero and a count of `1` for the uppercase input. Check that the added test really exercises uppercase and would fail on the old script. Review the file contents and command transcript. In Git, use `git status --short`, `git diff` and `git diff --cached` and open untracked files separately. A proposed command or zero discovered tests provides no evidence of the fix.
 
+## Planning and steering
+
+For the next feature, try this prompt in an ordinary chat or use `/plan` if available.
+
+```text
+Plan only. How would you add an optional status argument to count.sh
+while preserving its default behavior? Include tests and stop before edits.
+```
+
+Expect a plan and no project changes, including under `.master/`. To proceed, leave Plan mode if necessary and request implementation with the feature prompt below. In a new chat, include the accepted plan and any corrections. A direct implementation request can proceed without this planning step.
+
+Use the mode your client shows. On some models `/goal` and `/persistent` both select Persistent mode, which fixes reasoning effort and may use more tokens. Elsewhere `/goal` can start Goal mode with a separate progress control. Use only one. Ordinary chat and file-based resume work without either. No mode grants extra permissions, changes the mission limits or requires a TOML file.
+
 ## Feature and resume prompts
 
 For a larger change, try this in the same sample.
@@ -127,6 +141,8 @@ the result yourself. Otherwise work sequentially. Keep changes local.
 Record the tested inputs, results and next step under .master/.
 ```
 
+While work runs, ask for a status update or add a correction such as “Also match the status argument without regard to case.” Expect work to continue after a status update. For the correction, look for a new `CLOSED` case returning `1` and fresh results for affected checks. A pause should stop work until you request continuation.
+
 After interruption, select the matching chat if available or open the same project in a new session. Identify the mission by its objective and ID before continuing.
 
 ```text
@@ -134,7 +150,8 @@ Read the current project instructions and MASTER.md. Find the matching ticket
 counter mission under .master/missions/. Stop if the match is ambiguous.
 Check state.json, its previous checkpoint, evidence and handoff against the
 files, branch, environment, latest corrections, permissions and live activity.
-Preserve IDs, counters, deadline and scope. Recheck stale evidence. Never
+Recheck mode, goal, model, provider, effort and available controls.
+Preserve mission IDs, counters, deadline and scope. Recheck stale evidence. Never
 repeat an external action with an unknown outcome. Save the reconciled
 checkpoint and continue the next safe step.
 ```

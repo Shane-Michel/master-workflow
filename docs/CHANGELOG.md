@@ -1,5 +1,14 @@
 # MASTER workflow history
 
+## 1.3.0 (2026-12-18)
+
+- Respect planning-only requests in the loader and MASTER. Carry the accepted plan into authorized implementation, including in a fresh chat.
+- Use the active Persistent or Goal mode when available. Ordinary sessions retain file-based recovery. Recheck the current objective, runtime settings, permissions and live work before resuming.
+- Prefer suitable inherited worker settings. Distinguish model defaults, role overrides, fixed effort and confirmed settings.
+- Apply user corrections to outstanding work and reopen affected checks and reviews. Answer status questions without abandoning the mission.
+- Honor pause, stop and resource limits across continuations. An unsandboxed retry requires separate approval.
+- Preserve schema 2, mission history, operating limits and selective delegation. Update both MASTER and the managed loader. No migration, extra service or configuration is required.
+
 ## 1.2.1 (2026-12-17)
 
 - First public release. Includes the MIT notice and its SHA-256 digest in the bundle.

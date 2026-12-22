@@ -16,42 +16,81 @@ if (JSON.parse(load('../package.json')).version !== version || hash(master) !== 
     hash(block) !== loaders.at(-1) || starter !== '# Project agent instructions\n\n' + block ||
     license !== load('../LICENSE')) throw Error('Inconsistent installer. Obtain a verified package.')
 
-function checkContext(text) {
+function checkContext(text, active) {
   let fence
+  let opening
   let comment = false
-  for (const line of text.split(/\r?\n/)) {
+  for (const [index, line] of text.split(/\r?\n/).entries()) {
     if (fence) {
       if (line.trim().startsWith(fence) && [...line.trim()].every(c => c === fence[0])) fence = null
       continue
     }
     if (!comment) fence = /^\s*(`{3,}|~{3,})/.exec(line)?.[1]
-    if (fence) continue
+    if (fence) {
+      opening = index + 1
+      continue
+    }
     for (const tag of line.match(/<!--|-->/g) ?? []) {
-      if (comment === (tag === '<!--')) throw Error('Ambiguous Markdown comments. Review manually.')
+      if (comment === (tag === '<!--'))
+        throw Error(`Ambiguous Markdown comments at ${active}:${index + 1}. Review the comment boundaries.`)
       comment = !comment
+      if (comment) opening = index + 1
     }
   }
-  if (comment || fence || /<(?:pre|code|script|style|textarea|details|template)\b|<[a-z][^>]*\b(?:hidden|style|aria-hidden)\b/i.test(text))
-    throw Error('Ambiguous Markdown context. Check fences, HTML and comments manually.')
+  if (comment || fence)
+    throw Error(`Unclosed Markdown ${fence ? 'fence' : 'comment'} at ${active}:${opening}. Check the closing delimiter.`)
+  const html = text.matchAll(/<(?:pre|code|script|style|textarea|details|template)\b|<[a-z][^>]*\b(?:hidden|style|aria-hidden)\b/gi)
+  const hidden = locations(active, text, html)
+  if (hidden) throw Error('Ambiguous HTML at ' + hidden + '. Check whether markup hides the loader.')
 }
 
-function loader(text) {
+// Report locations only. Even an instruction line near a marker can be private.
+function locations(file, text, matches) {
+  const result = []
+  let line = 1, offset = 0
+  for (const match of matches) {
+    line += text.slice(offset, match.index).split('\n').length - 1
+    offset = match.index
+    const location = file + ':' + line
+    if (result.at(-1) === location) continue
+    if (result.length === 12) {
+      result.push('more matches omitted')
+      break
+    }
+    result.push(location)
+  }
+  return result.join(', ')
+}
+
+function loader(text, active) {
   const markers = [...text.matchAll(/^<!-- (BEGIN|END) MASTER WORKFLOW -->(?=\r?$)/gm)]
-  let prefix = text, suffix = '', current = false
+  let prefix = text, suffix = '', current = false, outside = text
   if (markers.length) {
     if (markers.length !== 2 || markers[0][1] !== 'BEGIN' || markers[1][1] !== 'END')
-      throw Error('Malformed, reversed or duplicate markers. Reconcile manually.')
+      throw Error('Malformed, reversed or duplicate markers at ' + locations(active, text, markers) +
+        '. Back up the file and reconcile one complete BEGIN/END pair.')
     const end = markers[1].index + markers[1][0].length
-    const found = lines(text.slice(markers[0].index, end)) + '\n'
-    if (!loaders.includes(hash(found))) throw Error('Modified managed block. Preserve edits outside the markers and compare to a trusted release.')
+    const body = text.slice(markers[0].index, end)
+    const found = lines(body) + '\n'
+    if (!loaders.includes(hash(found))) throw Error('Modified managed block at ' +
+      locations(active, text, markers) + '. Compare with a trusted release and preserve local rules outside the markers.')
     prefix = text.slice(0, markers[0].index)
     suffix = text.slice(end)
+    // Keep the original line numbers and allow the existing multi-line checks.
+    outside = prefix + body.replace(/[^\n]/g, '') + suffix
     current = found === block
   }
-  checkContext(prefix)
-  const outside = (prefix + '\n' + suffix).normalize('NFKC').replace(/\p{Cf}/gu, '')
-  if (/autonomous\s+mission\s+workflow|master[\s._-]*(?:workflow|md|orchestrat\w*|mission)|\.master\/|(?:begin|end)[\W_]*master|<!--[^>]*(?:begin|end|master)[^>]*workflow/i.test(outside))
-    throw Error('Legacy workflow or ambiguous markers. Consolidate manually.')
+  checkContext(prefix, active)
+  outside = outside.normalize('NFKC').replace(/\p{Cf}/gu, '')
+  const cues = /autonomous\s+mission\s+workflow|master[\s._-]*(?:workflow|md|orchestrat\w*|mission)|\.master\/|(?:begin|end)[\W_]*master|<!--[^>]*(?:begin|end|master)[^>]*workflow/gi
+  const conflicts = locations(active, outside, outside.matchAll(cues))
+  if (conflicts) {
+    const hint = markers.length
+      ? 'The managed block is recognized. Review references outside it. For a simple reference to MASTER.md, consider "the managed workflow".'
+      : 'No recognized block. Compare old instructions with the release before merging them manually.'
+    throw Error('Legacy workflow or ambiguous markers at ' + conflicts + '. ' + hint +
+      ' Back up first, preserve local rules and preview again with --dry-run.')
+  }
   return { prefix, suffix, present: !!markers.length, current }
 }
 
@@ -88,10 +127,14 @@ export function analyze(before) {
   const info = { active, installed: installedVersion ?? (installed === null ? 'missing' : 'unknown'), issues: [] }
   const { issues } = info
   try {
-    const managed = loader(rules ?? '')
-    if (active === instructions[1] && before[instructions[0]] &&
-        /master[\s._-]*(?:workflow|md|mission|orchestrat)|\.master\//i.test(before[instructions[0]]))
-      throw Error('Override hides a possible workflow. Reconcile the two instruction files manually.')
+    const managed = loader(rules ?? '', active)
+    if (active === instructions[1] && before[instructions[0]]) {
+      const inactive = before[instructions[0]]
+      const matches = inactive.matchAll(/master[\s._-]*(?:workflow|md|mission|orchestrat)|\.master\//gi)
+      const hidden = locations(instructions[0], inactive, matches)
+      if (hidden) throw Error('Override hides a possible workflow at ' + hidden +
+        '. Compare both root instruction files and reconcile manually.')
+    }
     const owned = ownership(before[receipt], active)
     const missingRules = exclusions(before['.gitignore'] ?? '')
     const known = masters.includes(hash(lines(installed ?? '')))
@@ -99,8 +142,8 @@ export function analyze(before) {
     const outdated = known && lines(installed) !== master || managed.present && !managed.current
     if (!managed.present) issues.push('Missing active loader.')
     if (!installed) issues.push('Missing or empty MASTER.md.')
-    if (modified) issues.push('Customized or newer MASTER.md. Compare manually. No downgrade.')
-    if (outdated) issues.push('Recognized older kit. Use update.')
+    if (modified) issues.push('Customized or newer MASTER.md. Back up and compare with a trusted release. Merge local changes manually. No downgrade.')
+    if (outdated && !modified) issues.push('Recognized older kit. Preview with update --dry-run.')
     if (!before[notice]) issues.push('Missing license notice.')
     if (missingRules.length) issues.push('Missing private exclusions: ' + missingRules.join(' '))
     if (before[notice] !== null && before[notice] !== license)
@@ -152,7 +195,7 @@ export function plan(command, before, info) {
     return changes
   }
   if (state === 'current') return changes
-  if (state === 'outdated' && command !== 'update') throw Error('Preview an explicit update first.')
+  if (state === 'outdated' && command !== 'update') throw Error('Preview with update --dry-run on the same target first.')
   if (command === 'update' && !managed.present && !before['MASTER.md'])
     throw Error('No installation found. Use init.')
   if (missingRules.length) changes['.gitignore'] = append(before['.gitignore'] ?? '', missingRules.join('\n') + '\n')

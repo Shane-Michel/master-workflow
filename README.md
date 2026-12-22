@@ -48,8 +48,11 @@ The installer preserves existing project rules and adds no project dependencies.
 ```sh
 npx master-workflow@latest status
 npx master-workflow@latest doctor
+npx master-workflow@latest update --dry-run
 npx master-workflow@latest update
 ```
+
+If the installer reports a conflict, check the file and line numbers it lists. [Review older installations and tracked mission files](docs/QUICKSTART.md#resolve-installation-conflicts) before retrying. Approval flags cannot bypass these checks.
 
 To preview removal, run `npx master-workflow@latest remove --dry-run`. See [backup and recovery](docs/QUICKSTART.md#cli-recovery) before restoring files.
 
@@ -59,7 +62,7 @@ To preview removal, run `npx master-workflow@latest remove --dry-run`. See [back
 Place the verified tarball in the parent directory of your project. From the project root, use a POSIX shell or PowerShell.
 
 ```sh
-npm exec --offline --yes --ignore-scripts --package="$PWD/../master-workflow-1.4.1.tgz" -- master-workflow init
+npm exec --offline --yes --ignore-scripts --package="$PWD/../master-workflow-1.4.2.tgz" -- master-workflow init
 ```
 
 The first `--yes` is for npm. The installer still asks before writing. Append `--yes` after `init` for an unattended install.

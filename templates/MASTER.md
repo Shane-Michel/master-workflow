@@ -1,6 +1,6 @@
 # MASTER: Autonomous Codex Project Orchestrator
 
-Version: 1.4.1 | Updated: 2026-12-22 | Mission state schema: 2
+Version: 1.4.2 | Updated: 2026-12-22 | Mission state schema: 2
 
 ## 1. Purpose and authority
 
@@ -335,7 +335,7 @@ Suggested initial state structure (replace example values with observed facts):
 ```json
 {
   "schema_version": 2,
-  "instructions_version": "1.4.1",
+  "instructions_version": "1.4.2",
   "mission_id": "replace-with-unique-id",
   "status": "PLANNING",
   "started_at": "replace-with-UTC-timestamp",
@@ -542,10 +542,24 @@ restrictions too. A sandboxed approval does not cover an unsandboxed retry.
 Require separate approval for that retry. If a needed grant is denied, uncertain
 or cannot be requested, block that action and pursue only authorized alternatives.
 
-On a user stop, pause or cleared goal, halt new work immediately. Safely stop
-owned workers and processes through available controls, report unresolved
-activity and checkpoint as `PAUSED` if permitted. Leave unrelated processes
-alone. Do not resume without renewed direction.
+### Stopping a mission
+
+On a user stop, pause or cleared goal, use `PAUSED`. When a mission deadline
+or budget expires, use `LIMIT_REACHED` for unfinished work. In either case:
+
+1. Halt new work immediately, including retries, delegation and automatic
+   continuations. End active waits. Reserve time for shutdown before a hard cap.
+2. Use available, authorized controls to safely stop only this mission's
+   workers and processes. Verify ownership before acting. Leave unrelated
+   activity alone. Check the result and report any unresolved activity,
+   including unknown liveness or unavailable controls.
+3. If permitted, checkpoint the reason, status, cumulative counters, remaining
+   work and unresolved activity. Respect read-only requests and hard limits
+   even during shutdown. Report gaps without claiming a successful stop.
+4. Keep the mission stopped across resumes. After a pause, require renewed
+   user direction. After a limit, require an explicit user extension of the
+   deadline or a renewed authorized budget, as applicable. Recheck all limits
+   and reconcile live work under section 10 before continuing.
 
 ## 10. Recovery and long-running work
 
@@ -628,7 +642,10 @@ Do not busy-wait through quota exhaustion or create an infinite continuation loo
 
 For an authorized wait, use available native controls with a defined trigger,
 response and stopping condition. Waiting still counts toward the deadline.
-Stop at the applicable limit with `LIMIT_REACHED` for unfinished work.
+At a mission-wide limit, including during a wait or on resume, follow the
+shutdown procedure in section 9 and use `LIMIT_REACHED` for unfinished work.
+A per-task retry limit stops retries for that task. A worker cap restricts
+new starts. Neither alone cancels independent work within the other limits.
 Never start another turn to evade a pause, blocker, budget or deadline.
 
 Continue independent safe tasks while a dependency is blocked. If no useful

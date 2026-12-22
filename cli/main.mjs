@@ -37,14 +37,19 @@ async function run(args) {
   const before = inspect(root)
   const info = analyze(before)
   console.log('Installed', info.installed, '| active root', info.active, '|', info.state)
-  for (const issue of info.issues) console.log(issue)
+  if (info.state === 'missing' && command === 'init')
+    console.log('First install. Missing workflow files are expected. Review the proposed changes below.')
+  else for (const issue of info.issues) console.log(issue)
   if (command === 'status') return
   if (command === 'doctor') {
     console.log('Root checks only. Review nested instructions, client limits and activation in a fresh session.')
     console.log('Nested instruction files:', nested(root), '(excludes links, dependencies, Git and private records)')
     if (before[receipt] === null) console.log('No CLI record. Existing files require manual removal.')
     if (info.state !== 'current') {
-      console.log('Resolve conflicts first. Preview init for missing files or update for older releases.')
+      if (['missing', 'partial', 'outdated'].includes(info.state)) {
+        const action = info.state === 'outdated' ? 'update' : 'init'
+        console.log('Preview on the same target with', action, '--dry-run.')
+      } else console.log('Resolve the reported issues manually, then run doctor again.')
       process.exitCode = 1
     }
     return

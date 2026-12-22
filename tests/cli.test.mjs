@@ -53,7 +53,10 @@ test('usage, version, explicit path, noninteractive approval, previews and missi
   run('init', ['.', '..'], 2)
   run('update', ['--yes'], 1)
   assert.match(run('init', [], 2), /--yes/)
-  assert.ok(run('init', [dir, '--dry-run', '--yes']).includes(JSON.stringify(dir)))
+  const preview = run('init', [dir, '--dry-run', '--yes'])
+  assert.ok(preview.includes(JSON.stringify(dir)))
+  assert.match(preview, /First install/)
+  assert.doesNotMatch(preview, /Missing active loader/)
 })
 
 test('starter lifecycle, repeated init/update, doctor, removal with private history', t => {
@@ -111,10 +114,23 @@ test('starter with later additions retains just project rules', t => {
   assert.equal(get(a), 'local\n')
 })
 
+// Restore the two pre-1.4.2 paragraphs. The shipped digest list, not the
+// version string, must recognize these bytes without adding test hashes.
+function previousMaster(release) {
+  return master.replace(/### Stopping a mission[^]*?(?=## 10\.)/, [
+    'On a user stop, pause or cleared goal, halt new work immediately. Safely stop',
+    'owned workers and processes through available controls, report unresolved',
+    'activity and checkpoint as `PAUSED` if permitted. Leave unrelated processes',
+    'alone. Do not resume without renewed direction.', '', ''
+  ].join('\n')).replace(/At a mission-wide limit[^]*?(?=Never start another turn)/,
+    'Stop at the applicable limit with `LIMIT_REACHED` for unfinished work.\n')
+    .replace('Version: ' + version, 'Version: ' + release)
+    .replace(/Updated: [\d-]+/, 'Updated: ' + (release === '1.3.0' ? '2026-12-18' : '2026-12-22'))
+    .replace('"instructions_version": "' + version, '"instructions_version": "' + release)
+}
+
 test('whitespace override, recognized upgrade, preview, backup and manual ownership', t => {
-  const old = master.replace('Version: ' + version, 'Version: 1.3.0')
-    .replace('Updated: 2026-12-22', 'Updated: 2026-12-18')
-    .replace('"instructions_version": "' + version, '"instructions_version": "1.3.0')
+  const old = previousMaster('1.3.0')
   const original = 'local\n' + block
   const { run, get, dir } = fixture(t, { [m]: old, [a]: original, [o]: ' \n' })
   assert.match(run('status'), /1.3.0.*outdated/)
@@ -132,6 +148,57 @@ test('whitespace override, recognized upgrade, preview, backup and manual owners
   assert.equal(windows.get(m), crlf(master))
   assert.equal(windows.get(a), crlf(original))
   windows.run('doctor')
+})
+
+test('legacy references have original locations and a safe manual upgrade path', t => {
+  const rules = ['PRIVATE MASTER.md', 'Local', block.trimEnd(), 'Check MA\u200bSTER.md',
+    'Follow ＭＡＳＴＥＲ.md', 'MASTER.md and MASTER.md'].join('\n')
+  const after = block.trimEnd().split('\n').length + 3
+  const { run, put, get, snapshot } = fixture(t, { [o]: crlf(rules), [m]: previousMaster('1.4.1'),
+    '.master/missions/old': 'unchanged' })
+  for (const [cmd, args, code] of [['status', [], 0], ['doctor', [], 1], ['update', ['--dry-run'], 1],
+    ['update', ['--yes'], 1], ['init', ['--yes'], 1], ['remove', ['--yes'], 1]]) {
+    const out = run(cmd, args, code)
+    assert.deepEqual(out.match(/AGENTS\.override\.md:\d+/g),
+      [1, after, after + 1, after + 2].map(n => o + ':' + n))
+    assert.match(out, /managed block is recognized/)
+    assert.doesNotMatch(out, /PRIVATE/)
+  }
+  const resolved = crlf('PRIVATE local rule\n' + block + 'Follow the managed workflow.')
+  put(o, resolved)
+  assert.match(run('status'), /1\.4\.1.*outdated/)
+  run('update', ['--dry-run'])
+  run('update', ['--yes'])
+  assert.equal(get(m), master)
+  assert.equal(get(o), resolved)
+  assert.equal(get('.master/missions/old'), 'unchanged')
+  run('doctor')
+  const current = snapshot()
+  assert.match(run('update', ['--yes']), /Already current/)
+  assert.deepEqual(snapshot(), current)
+})
+
+test('conflict locations distinguish inactive files, incomplete markers and unmarked text', t => {
+  const { run, put } = fixture(t, { [a]: 'Local\nMASTER\nmission' })
+  assert.match(run('status'), /AGENTS\.md:2\. No recognized block/)
+  put(a, 'Local\n<!-- END MASTER WORKFLOW -->')
+  assert.match(run('doctor', [], 1), /duplicate markers at AGENTS\.md:2/)
+  put(a, 'Local\nPRIVATE MASTER.md')
+  put(o, 'Read first')
+  assert.match(run('status'), /Override hides a possible workflow at AGENTS\.md:2/)
+  put(o, 'PRIVATE MASTER.md\n'.repeat(20))
+  const out = run('status')
+  assert.match(out, /:12, more matches omitted/)
+  assert.doesNotMatch(out, /PRIVATE|:13\b/)
+})
+
+test('ambiguous Markdown identifies opening lines without quoting local text', t => {
+  for (const opener of ['<!-- PRIVATE', '~~~ PRIVATE', '<div hidden>PRIVATE', '--> PRIVATE']) {
+    const { run } = fixture(t, { [a]: crlf('Local\n' + opener + '\n' + block) })
+    const out = run('init', ['--yes'], 1)
+    assert.match(out, /AGENTS\.md:2\./)
+    assert.doesNotMatch(out, /PRIVATE/)
+  }
 })
 
 test('refuse customized files, hidden markers, invalid text and unsafe file types without disclosure', t => {
@@ -188,7 +255,9 @@ test('Git index blocks tracked state in repository or worktree, target stays loc
   const git = (...args) => execFileSync('git', args, { cwd: dir })
   git('init', '--quiet')
   git('add', '-f', '.master/history')
-  assert.match(run('init', ['--yes'], 1), /Tracked private/)
+  const error = run('init', ['--yes'], 1)
+  assert.match(error, /Tracked private.*Back up affected clones.*Nothing will be untracked/)
+  assert.doesNotMatch(error, /\.master\/history/)
   put('child/app', 'ok')
   run('init', [file('child'), '--yes'])
   assert.ok(!fs.existsSync(file(a)))

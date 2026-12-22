@@ -98,6 +98,29 @@ class KitTest(unittest.TestCase):
             self.assertEqual(self.a.read_bytes(), data)
             self.assertFalse(self.m.exists())
 
+    def test_legacy_locations_preserve_lines_and_privacy(self):
+        rules = "PRIVATE MASTER.md\n\n" + self.loader.decode() + "MA\u200bSTER.md\n.master/PRIVATE\n"
+        self.a.write_bytes(rules.replace("\n", "\r\n").encode())
+        before = self.snapshot()
+        for out in (self.cli("inspect", self.target), self.cli("update", self.target, ok=False),
+                    self.apply_update(False)):
+            self.assertIn("AGENTS.md:1, AGENTS.md:6, AGENTS.md:7", out)
+            self.assertNotIn("PRIVATE", out)
+        self.assertEqual(before, self.snapshot())
+
+    def test_shutdown_instructions_in_release(self):
+        self.use_release_sources()
+        self.apply_update()
+        policy = " ".join(self.m.read_text(encoding="utf8").split())
+        stop, recovery = policy.split("### Stopping a mission")[1].split("## 10.")
+        for phrase in ("cleared goal, use `PAUSED`", "mission deadline or budget expires, use `LIMIT_REACHED`",
+                       "Halt new work immediately", "only this mission's workers and processes",
+                       "Verify ownership", "report any unresolved activity", "Respect read-only requests",
+                       "Keep the mission stopped across resumes"):
+            self.assertIn(phrase, stop)
+        self.assertIn("during a wait or on resume, follow the shutdown procedure in section 9", recovery)
+        self.assertIn("per-task retry limit stops retries for that task", recovery)
+
     def test_override(self):
         override = self.target / "AGENTS.override.md"
         override.write_bytes(b"priority rules")

@@ -1,12 +1,12 @@
 # MASTER Workflow Kit for Codex
 
-Version: 1.4.1 | Updated: 2026-12-22 | State schema: 2
+Version: 1.4.2 | Updated: 2026-12-22 | State schema: 2
 
 Use **manual setup** for the ZIP, **terminal setup** for the standalone installer or **source setup** for the Python updater. Try a disposable folder first. Shell examples use a POSIX shell.
 
 ## Manual setup
 
-1. Use **master-workflow-v1.4.1.zip** and its **.zip.sha256** from the same stable [release](https://github.com/Shane-Michel/master-workflow/releases), or use a trusted local build. Never use GitHub’s source archives or the maintenance `AGENTS.md`. Work in a new private temporary directory outside the project. Require a single digest naming that exact basename. Compare the digest to `shasum -a 256 master-workflow-v1.4.1.zip` or `sha256sum master-workflow-v1.4.1.zip` before extraction.
+1. Use **master-workflow-v1.4.2.zip** and its **.zip.sha256** from the same stable [release](https://github.com/Shane-Michel/master-workflow/releases), or use a trusted local build. Never use GitHub’s source archives or the maintenance `AGENTS.md`. Work in a new private temporary directory outside the project. Require a single digest naming that exact basename. Compare the digest to `shasum -a 256 master-workflow-v1.4.2.zip` or `sha256sum master-workflow-v1.4.2.zip` before extraction.
 2. Inspect the verified archive. Require exactly the seven unique regular top-level files listed under **Bundle and limits**. Reject links, unexpected paths, duplicate names and unreasonable sizes. Extract those same verified bytes into a fresh empty directory. Check the manifest version against the tag and all six file digests. The remaining steps work offline.
 3. Stop other writers. Confirm the project root and inspect every intended path and parent. Stop **before writing** for links, unexpected types, pending updates, unsafe conflicts or uncertainty. Identify the active instructions. A nonempty root `AGENTS.override.md` wins over `AGENTS.md`. Check nested instructions and never write inactive rules. Review existing MASTER, marked blocks and notices against trusted releases. Stop for customized or unknown content, duplicate, hidden, reversed or incomplete markers, old unmarked workflow sections or a downgrade. Reconcile differences manually first.
 4. Check for already tracked private files, including in linked worktrees. Stop if found. Never automatically untrack them. Back up all affected files privately outside the project. Recheck for changes before each write. Preserve local rules and line endings. Add missing `.master/` and `.master-workflow-*/` patterns to project ignore rules or local Git excludes, even before creating private records. Verify exclusions in Git. Keep the project’s own license.
@@ -45,7 +45,7 @@ npx master-workflow@latest init
 If npm asks to download the package, confirm the name. Review the installer’s preview before approving changes. For offline use, place a verified local tarball one directory above the project and run the following command instead.
 
 ```sh
-npm exec --offline --yes --ignore-scripts --package="$PWD/../master-workflow-1.4.1.tgz" -- master-workflow init
+npm exec --offline --yes --ignore-scripts --package="$PWD/../master-workflow-1.4.2.tgz" -- master-workflow init
 ```
 
 npm uses its cache and runs the bundled binary. The CLI needs no downloads, Git executable, Python, global installation or changes to application dependencies. In the offline command, the first `--yes` applies to npm. The installer still asks before writing.
@@ -65,6 +65,18 @@ Exit 0 means success, including a preview or informational status. Exit 1 means 
 
 The installer keeps `.master-workflow-state/ownership.json` and private backups locally. Without ownership evidence use manual removal below. Exclusions, mission history, backups, unrelated notices and possibly empty directories stay in place. The CLI checks project `.gitignore` even with local excludes. It inspects standard Git indexes (versions 2 and 3 with SHA-1, including linked worktrees). For unsupported formats, split or sparse indexes or unusual Git layouts, check tracking manually and use manual setup. The root check cannot prove activation or evaluate nested policy.
 
+### Resolve installation conflicts
+
+Run `npx master-workflow@latest status` from the target root. On a first install, missing kit files are expected. Preview with `init --dry-run`. A recognized older kit needs `update --dry-run` instead. A cancelled prompt leaves the project unchanged.
+
+**References in local rules.** A conflict such as `AGENTS.md:52` points to the first line of a possible reference. The installer shows up to 12 locations without printing your instructions. Check the named file, including any active override. A recognized block can still have conflicting rules elsewhere in the file.
+
+1. Stop writers. Make a private backup outside the project of the instructions, workflow, ignore rules and mission records, including ignored files.
+2. Compare the marked block and workflow with a trusted release. Preserve project safeguards and keep one complete managed block. For example, if the block already supplies the same instruction, you can change “Follow MASTER.md for planning” outside it to “Follow the managed workflow for planning”. Review actual custom rules individually. Avoid blanket substitutions. Keep meaningful paths intact and use manual review when the automated check cannot resolve them.
+3. Repeat `status`. An older version header alone does not establish that the file is safe to replace. For a recognized upgrade run `npx master-workflow@latest update --dry-run`, review the target and changes, then repeat without `--dry-run`. Run `doctor`, check your project rules and start a fresh session. Leave existing schema 2 missions in place.
+
+**Tracked private state.** Ignore rules cannot untrack files already in Git. Inspect locally with `git ls-files -- .master '.master-workflow-*'`. Protect each affected clone with a verified private backup before changing tracking. Review the index and history separately with the project owner. Removing tracked paths in a commit can delete other clones’ copies when they pull. Earlier commits still contain the records. The installer never untracks files or rewrites history.
+
 ### CLI recovery
 
 Each write stages replacements under `.master-workflow-pending/`. Ordinary failures attempt rollback and retain a private backup. If interrupted, stop writers and inspect this folder privately. For a CLI journal (`format` is `master-workflow-cli-1`), do **not** use Python recovery. Keep backups excluded from Git even after a failed install.
@@ -79,7 +91,7 @@ Use Git and Python 3.10 or later. The tool uses only the standard library. From 
 
 ```sh
 target="" &&
-git clone --branch v1.4.1 --depth 1 "https://github.com/Shane-Michel/master-workflow.git" "master-workflow-kit" &&
+git clone --branch v1.4.2 --depth 1 "https://github.com/Shane-Michel/master-workflow.git" "master-workflow-kit" &&
 cd "master-workflow-kit" &&
 python3 --version &&
 target="$(mktemp -d)" &&
@@ -120,7 +132,7 @@ its answer. Otherwise inspect directly. Do not edit, create mission state,
 change settings or run project scripts. Mark unconfirmed capabilities unknown.
 ```
 
-Look for the loader, version 1.4.1, and a rule such as checking which tests actually ran. An empty folder may have no test commands. A scout start alone does not establish a result. Separate confirmed controls from requests. Reading a named file on demand does not prove automatic discovery. If the loader was missing, follow troubleshooting below.
+Look for the loader, version 1.4.2, and a rule such as checking which tests actually ran. An empty folder may have no test commands. A scout start alone does not establish a result. Separate confirmed controls from requests. Reading a named file on demand does not prove automatic discovery. If the loader was missing, follow troubleshooting below.
 
 ## First task
 

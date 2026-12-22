@@ -14,6 +14,10 @@
   {"name":"unterminated fence","text":"~~~~text\n~~~\n","refuse":true},
   {"name":"unterminated comment","text":"<!-- docs","refuse":true},
   {"name":"legacy heading","text":"## Autonomous mission workflow\n","refuse":true},
+  {"name":"hidden reference","text":"Read MA\u200bSTER.md","refuse":true},
+  {"name":"normalized reference","text":"Read ＭＡＳＴＥＲ.md","refuse":true},
+  {"name":"multiline reference","text":"Local rules.\nMaster\nmission","refuse":true},
+  {"name":"reconciled references","text":"The managed workflow governs planning.\n{{loader}}Follow the managed workflow for review.","refuse":false},
   {"name":"legacy reference","text":"Read MASTER.md before edits.","refuse":true},
   {"name":"legacy and managed","text":"{{loader}}Check .master/ first.","refuse":true}
 ]

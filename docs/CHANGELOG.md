@@ -1,5 +1,11 @@
 # MASTER workflow history
 
+## 1.4.2 (2026-12-22)
+
+- Apply the same safe shutdown steps to user stops and mission deadlines or budgets. Preserve distinct pause and limit states and report workers or processes whose shutdown cannot be confirmed.
+- Locate conflicting references outside the managed block without quoting local instructions. Explain how to reconcile older installations and protect tracked mission records before retrying.
+- Keep the managed loader, operating limits and schema 2 unchanged. Existing missions need no conversion.
+
 ## 1.4.1 (2026-12-22)
 
 - Show `npx master-workflow@latest init` in both the npm and GitHub READMEs. Keep offline setup available.

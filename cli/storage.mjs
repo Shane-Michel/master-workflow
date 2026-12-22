@@ -58,7 +58,7 @@ function checkIndex(root) {
   const file = path.join(git, 'index')
   if (!regular(file)) return
   const index = fs.readFileSync(file)
-  const unsupported = () => { throw Error('Cannot verify this Git index. Review tracked private state before installing.') }
+  const unsupported = () => { throw Error('Cannot verify this Git index. Check tracking manually and review supported index formats in QUICKSTART.') }
   if (index.toString('ascii', 0, 4) !== 'DIRC' || ![2, 3].includes(index.readUInt32BE(4))) unsupported()
   const prefix = path.relative(repo, root).split(path.sep).join('/').normalize().toLowerCase()
   let pos = 12
@@ -72,7 +72,8 @@ function checkIndex(root) {
     if (!prefix || name.startsWith(prefix + '/')) {
       const local = prefix ? name.slice(prefix.length + 1) : name
       if (/^\.master(?:\/|$|-workflow-)/.test(local))
-        throw Error('Tracked private state. Review Git tracking and history manually. Nothing will be untracked.')
+        throw Error('Tracked private state under .master or .master-workflow-*. Ignore rules do not untrack files. ' +
+          'Back up affected clones privately before reviewing tracking and history. Nothing will be untracked.')
     }
     pos += Math.ceil((end + 1 - pos) / 8) * 8
   }

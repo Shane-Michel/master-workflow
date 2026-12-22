@@ -9,6 +9,7 @@ import re
 import stat
 import sys
 import tempfile
+import unicodedata
 import uuid
 import zipfile
 
@@ -38,17 +39,36 @@ def read(path):
     return path.read_bytes()
 
 
+def locations(text, matches):
+    """Bound diagnostic output and never quote local instructions."""
+    result = []
+    line, offset = 1, 0
+    for match in matches:
+        line += text.count("\n", offset, match.start())
+        offset = match.start()
+        location = f"{AGENTS}:{line}"
+        if result and result[-1] == location:
+            continue
+        if len(result) == 12:
+            result.append("more matches omitted")
+            break
+        result.append(location)
+    return ", ".join(result)
+
+
 def block(text):
     # Only complete marker lines are safe replacement boundaries.
     hits = list(re.finditer(r"(?i)\b(?:begin|end)[\s_-]+master[\s_-]+workflow", text))
     if not hits:
-        if re.search(r"(?i)<!--[^>]*master[^>]*workflow", text):
-            raise ValueError("Ambiguous workflow comment. Review manually.")
+        comments = locations(text, re.finditer(r"(?i)<!--[^>]*master[^>]*workflow", text))
+        if comments:
+            raise ValueError(f"Ambiguous workflow comment at {comments}. Review manually.")
         return None
     matches = list(re.finditer(
         r"(?m)^ {0,3}<!-- (BEGIN|END) MASTER WORKFLOW -->[ \t]*(?=\r?$)", text))
     if len(hits) != 2 or [m[1] for m in matches] != ["BEGIN", "END"]:
-        raise ValueError("Malformed, duplicate or reversed workflow markers. Review manually.")
+        raise ValueError(f"Malformed, duplicate or reversed workflow markers at {locations(text, hits)}. "
+                         "Back up the file and reconcile one complete BEGIN/END pair.")
     reject_unclosed_context(text[:matches[0].start()])
     reject_unclosed_context(text[:matches[1].start()])
     return matches[0].start(), matches[1].end()
@@ -207,9 +227,18 @@ def inspect_target(target, known, files=None):
           else "AGENTS.override.md: absent or empty")
     old = (before[AGENTS] or b"").decode()
     span = block(old)
-    outside = old if not span else old[:span[0]] + old[span[1]:]
-    legacy = re.search(r"(?i)autonomous\s+mission\s+workflow|master[\s._-]*(?:workflow|md|orchestrat\w*|mission)|\.master/|(?:begin|end)\W+master", outside)
+    outside = old
+    if span:
+        start, end = span
+        outside = old[:start] + "\n" * old.count("\n", start, end) + old[end:]
+    outside = "".join(c for c in unicodedata.normalize("NFKC", outside) if unicodedata.category(c) != "Cf")
+    cues = (r"(?i)autonomous\s+mission\s+workflow|master[\s._-]*(?:workflow|md|orchestrat\w*|mission)"
+            r"|\.master/|(?:begin|end)[\W_]*master|<!--[^>]*(?:begin|end|master)[^>]*workflow")
+    legacy = locations(outside, re.finditer(cues, outside))
     print("Managed loader:", bool(span), "Possible legacy section:", bool(legacy))
+    if legacy:
+        print("Possible legacy workflow outside markers at", legacy)
+        print("Back up first. Preserve local rules and reconcile manually before previewing again.")
     return before, status, override, old, span, legacy
 
 
@@ -228,7 +257,7 @@ def plan(target, files, known):
     changes = {MASTER: files[MASTER], AGENTS: merged.encode()}
     changes = {k: v for k, v in changes.items() if before[k] != v}
     if legacy:
-        raise ValueError("Possible legacy workflow outside markers. Reconcile it manually before updating.")
+        raise ValueError("Resolve the reported references before updating.")
     for name, content in changes.items():
         print("Proposed", name, digest(before[name]), "->", digest(content))
         for line in difflib.unified_diff((before[name] or b"").decode().splitlines(),

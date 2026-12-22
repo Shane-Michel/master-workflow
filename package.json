@@ -1,0 +1,23 @@
+{
+  "name": "master-workflow",
+  "version": "1.4.0",
+  "description": "Install and check MASTER Workflow Kit for Codex projects",
+  "license": "MIT",
+  "repository": "github:Shane-Michel/master-workflow",
+  "engines": { "node": ">=22.14.0" },
+  "bin": { "master-workflow": "cli/main.mjs" },
+  "files": [
+    "cli/main.mjs",
+    "cli/project.mjs",
+    "cli/storage.mjs",
+    "cli/assets.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepack": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test tests/cli.test.mjs",
+    "test:pack": "node scripts/build.mjs smoke"
+  }
+}

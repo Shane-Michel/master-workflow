@@ -1,5 +1,11 @@
 # MASTER workflow history
 
+## 1.4.0 (2026-12-22)
+
+- Add a verified ZIP install prompt and a standalone Node installer with preview, diagnostics, upgrades, private backups and selective removal.
+- Generate a SHA-256 sidecar and check the packed CLI against the ZIP. Keep Python and manual setup available.
+- Only the date and version metadata changed in MASTER. The loader, orchestration rules and schema 2 stay the same. Existing missions need no migration.
+
 ## 1.3.0 (2026-12-18)
 
 - Respect planning-only requests in the loader and MASTER. Carry the accepted plan into authorized implementation, including in a fresh chat.

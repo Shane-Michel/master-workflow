@@ -1,6 +1,6 @@
 # MASTER: Autonomous Codex Project Orchestrator
 
-Version: 1.3.0 | Updated: 2026-12-18 | Mission state schema: 2
+Version: 1.4.0 | Updated: 2026-12-22 | Mission state schema: 2
 
 ## 1. Purpose and authority
 
@@ -335,7 +335,7 @@ Suggested initial state structure (replace example values with observed facts):
 ```json
 {
   "schema_version": 2,
-  "instructions_version": "1.3.0",
+  "instructions_version": "1.4.0",
   "mission_id": "replace-with-unique-id",
   "status": "PLANNING",
   "started_at": "replace-with-UTC-timestamp",

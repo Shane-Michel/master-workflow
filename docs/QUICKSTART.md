@@ -1,16 +1,17 @@
 # MASTER Workflow Kit for Codex
 
-Version: 1.3.0 | Updated: 2026-12-18 | State schema: 2
+Version: 1.4.0 | Updated: 2026-12-22 | State schema: 2
 
-Choose **manual setup** for plain Markdown or **source setup** to preview a diff with Python. Both paths lead to the same project files. Try a disposable folder first. The examples use a POSIX shell, available on macOS and Linux. You can copy files with a file manager.
+Use **manual setup** for the ZIP, **terminal setup** for the standalone installer or **source setup** for the Python updater. Try a disposable folder first. Shell examples use a POSIX shell.
 
 ## Manual setup
 
-1. Use **master-workflow-v1.3.0.zip** from a trusted local build or download the ZIP and its `.sha256` file from [releases](https://github.com/Shane-Michel/master-workflow/releases) once published. Skip GitHub’s automatic “Source code” archives. Those contain developer sources and a maintenance `AGENTS.md`. For a downloaded release, run `shasum -a 256 -c master-workflow-v1.3.0.zip.sha256` or `sha256sum -c master-workflow-v1.3.0.zip.sha256` in the download directory. Expect `OK`. Stop on mismatch.
-2. Extract the ZIP into a new empty folder **beside** your project. The archive contains files directly at the top level. If you already have this guide in the extracted bundle, the remaining steps work offline.
-3. Back up any existing instructions. Copy `MASTER.md` to the project root. If one exists, compare and merge local edits first. Copy `LICENSE` as `licenses/MASTER-Workflow-Kit.txt`, creating the folder if needed. Preserve the project’s own license. Keep this notice with distributed copies.
-4. **New setup only** with no root rules or override, copy the bundle’s generated `AGENTS.md` into the root. Never install the kit repository’s maintenance instructions.
-5. **Existing rules** stay in place. Merge the full contents of `AGENTS.addition.md` once into the active instructions. If the two lines below already surround a block, replace that entire span, including both lines. Keep project-specific rules outside it. Check for an older “Autonomous mission workflow” section and reconcile it before merging. Leave the addition file in the bundle.
+1. Use **master-workflow-v1.4.0.zip** and its **.zip.sha256** from the same stable [release](https://github.com/Shane-Michel/master-workflow/releases) when published, or a trusted local build. Never use GitHub’s source archives or the maintenance `AGENTS.md`. Work in a new private temporary directory outside the project. Require a single digest naming that exact basename. Compare the digest to `shasum -a 256 master-workflow-v1.4.0.zip` or `sha256sum master-workflow-v1.4.0.zip` before extraction.
+2. Inspect the verified archive. Require exactly the seven unique regular top-level files listed under **Bundle and limits**. Reject links, unexpected paths, duplicate names and unreasonable sizes. Extract those same verified bytes into a fresh empty directory. Check the manifest version against the tag and all six file digests. The remaining steps work offline.
+3. Stop other writers. Confirm the project root and inspect every intended path and parent. Stop **before writing** for links, unexpected types, pending updates, unsafe conflicts or uncertainty. Identify the active instructions. A nonempty root `AGENTS.override.md` wins over `AGENTS.md`. Check nested instructions and never write inactive rules. Review existing MASTER, marked blocks and notices against trusted releases. Stop for customized or unknown content, duplicate, hidden, reversed or incomplete markers, old unmarked workflow sections or a downgrade. Reconcile differences manually first.
+4. Check for already tracked private files, including in linked worktrees. Stop if found. Never automatically untrack them. Back up all affected files privately outside the project. Recheck for changes before each write. Preserve local rules and line endings. Add missing `.master/` and `.master-workflow-*/` patterns to project ignore rules or local Git excludes, even before creating private records. Verify exclusions in Git. Keep the project’s own license.
+5. Copy `MASTER.md` to the project root and `LICENSE` to `licenses/MASTER-Workflow-Kit.txt`, creating the directory if needed. Keep this notice with distributed copies. Leave identical files alone.
+6. **New setup** with no existing root rules uses the ZIP’s generated `AGENTS.md`. For **existing rules**, merge `AGENTS.addition.md` once into the effective file, replacing only a verified older block inclusive of these lines. Keep the addition file in the bundle.
 
 ```text
 <!-- BEGIN MASTER WORKFLOW -->
@@ -22,6 +23,7 @@ For example, your sample folder can start empty.
 ```text
 Before                         After
 ticket-demo/                   ticket-demo/
+                               ├── .gitignore
                                ├── AGENTS.md
                                ├── MASTER.md
                                └── licenses/
@@ -30,13 +32,48 @@ ticket-demo/                   ticket-demo/
 
 Check the diff, including new files, before starting Codex. From the project root to your working directory, Codex selects at most one instruction file per directory. A nonempty `AGENTS.override.md` takes priority there. Closer instructions can change how root rules apply. Inspect each relevant scope, reconcile conflicts with the project owner and ensure one effective loader. The loader tells Codex to read `MASTER.md`. Adding a fallback filename alone won’t load two files at the same level.
 
+Compare installed files to the bundle and backups, check the notice and exclusions, and report the version, changed paths and backup location. On failure, compare and restore only your changes, preserving newer edits.
+
+## Terminal setup
+
+Use Node.js 22.14 or later on a supported LTS line and npm. With a trusted local tarball one directory above the project, run this from the project root.
+
+```sh
+npm exec --offline --yes --ignore-scripts --package="$PWD/../master-workflow-1.4.0.tgz" -- master-workflow init
+```
+
+npm uses its cache and runs the bundled binary. The CLI needs no downloads, Git executable, Python, global installation or changes to application dependencies. npm publication and the name are unconfirmed. Use only a package you trust.
+
+Replace `init` at the end with another command. An optional directory after the command selects that exact target. Default is the current directory. Check the printed path. Stop writers and inspect the preview. The CLI asks once in a terminal. Use `--dry-run` to preview or append `--yes` to approve writes without a terminal. Neither bypasses checks.
+
+| Command | Action |
+| --- | --- |
+| `init` | Install or fill missing files. Repeating a current install changes nothing. |
+| `status` | Read the root state and installed and bundled versions. |
+| `doctor` | Diagnose conflicts, exclusions and missing files. Count nested instructions for manual review. |
+| `update` | Preview with `--dry-run` using the newer installer, then apply to a recognized installation. |
+| `remove` | Preview first. Remove only verified CLI additions. Review uncertain or preexisting content manually. |
+| `--help`, `--version` | Show usage or bundled version. |
+
+Exit 0 means success, including a preview or informational status. Exit 1 means unsafe input, a failed operation or a noncurrent doctor result. Exit 2 means invalid usage or a declined write. After changes start a fresh session and [check the loader](#check-the-loader).
+
+The installer keeps `.master-workflow-state/ownership.json` and private backups locally. Without ownership evidence use manual removal below. Exclusions, mission history, backups, unrelated notices and possibly empty directories stay in place. The CLI checks project `.gitignore` even with local excludes. It inspects standard Git indexes (versions 2 and 3 with SHA-1, including linked worktrees). For unsupported formats, split or sparse indexes or unusual Git layouts, check tracking manually and use manual setup. The root check cannot prove activation or evaluate nested policy.
+
+### CLI recovery
+
+Each write stages replacements under `.master-workflow-pending/`. Ordinary failures attempt rollback and retain a private backup. If interrupted, stop writers and inspect this folder privately. For a CLI journal (`format` is `master-workflow-cli-1`), do **not** use Python recovery. Keep backups excluded from Git even after a failed install.
+
+1. Save a separate private copy of the pending directory and affected files. Check each `files` entry against the intended paths. A null hash means absent. Verify each original identified by `copy` against its SHA-256 `before` value.
+2. Leave files matching `before` alone. Only if the current hash matches `after`, restore the verified original and mode, or move a newly created file aside. Preserve any newer work. Manually reconcile missing journals, changed files or invalid backups.
+3. Once verified, move the pending directory to a private backup outside the project. Run `doctor` and preview again. Use the same comparisons for a completed operation’s printed backup.
+
 ## Source setup
 
 Use Git and Python 3.10 or later. The tool uses only the standard library. From a reviewed local checkout, start at `python3 --version` below. For a published tag, start from the top in a directory where you can create a new checkout. Cloning writes the kit and `mktemp` creates a separate empty target in your system temporary directory. Keep the same shell open. Stop if any command fails.
 
 ```sh
 target="" &&
-git clone --branch v1.3.0 --depth 1 "https://github.com/Shane-Michel/master-workflow.git" "master-workflow-kit" &&
+git clone --branch v1.4.0 --depth 1 "https://github.com/Shane-Michel/master-workflow.git" "master-workflow-kit" &&
 cd "master-workflow-kit" &&
 python3 --version &&
 target="$(mktemp -d)" &&
@@ -47,7 +84,7 @@ python3 scripts/kit.py update "$target"
 
 Inspect reads root files and reports known baselines. Update without `--apply` prints a local preview and leaves the target untouched. Expect a missing MASTER and proposals for two files. Check the target path, each change, any warnings and the source tag. Keep diffs private. Stop if anything looks wrong.
 
-Stop concurrent writers. Apply writes the two instruction files as needed and a private backup. The next two commands create the notice directory and copy the MIT text separately. The final commands only read.
+Stop concurrent writers. Check tracked state and exclude private directories as in manual setup before applying. Apply writes the two instruction files as needed and a private backup. The next two commands create the notice directory and copy the MIT text separately. The final commands only read.
 
 ```sh
 test -n "$target" &&
@@ -77,7 +114,7 @@ its answer. Otherwise inspect directly. Do not edit, create mission state,
 change settings or run project scripts. Mark unconfirmed capabilities unknown.
 ```
 
-Look for the loader, version 1.3.0, and a rule such as checking which tests actually ran. An empty folder may have no test commands. A scout start alone does not establish a result. Separate confirmed controls from requests. Reading a named file on demand does not prove automatic discovery. If the loader was missing, follow troubleshooting below.
+Look for the loader, version 1.4.0, and a rule such as checking which tests actually ran. An empty folder may have no test commands. A scout start alone does not establish a result. Separate confirmed controls from requests. Reading a named file on demand does not prove automatic discovery. If the loader was missing, follow troubleshooting below.
 
 ## First task
 

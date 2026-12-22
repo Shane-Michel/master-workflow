@@ -8,3 +8,6 @@ __pycache__/
 .env
 .env.*
 *.bak
+/cli/assets.json
+/*.tgz
+/node_modules/

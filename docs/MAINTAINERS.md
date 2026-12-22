@@ -18,7 +18,7 @@ python3 -m unittest discover -s tests -v
 python3 scripts/kit.py package
 ```
 
-Validation checks required inputs, release declarations, fenced JSON and the generated loader. Tests use disposable fixtures. Check counts and skips. Record live client results separately. Packaging writes an explicit file list to a versioned directory and ZIP under `dist/`. Different output at the same version stops the build. Never edit generated output. Use fresh checkouts when comparing candidates.
+Validation checks required inputs, release declarations, fenced JSON and the generated loader. Tests use disposable fixtures. Check counts and skips. Record live client results separately. Packaging writes an explicit file list to a versioned directory, ZIP and checksum under `dist/`. Different output at the same version stops the build. Never edit generated output. Use fresh checkouts when comparing candidates.
 
 Preview only the intended disposable target. Follow the [source walkthrough](QUICKSTART.md#source-setup) and [recovery steps](QUICKSTART.md#troubleshooting). Inspect reads the root without building. Update previews the reviewed checkout and can display private instructions. Stop editors before apply. The updater appends a missing block when it detects no legacy cues and otherwise replaces only the marked block. Detection is heuristic. Review nested instructions, overrides, unknown files, customizations and both resulting files. Reopen the session. No installer step migrates missions. Only roll out to real projects with separate authorization.
 
@@ -27,15 +27,69 @@ Preview only the intended disposable target. Follow the [source walkthrough](QUI
 1. Check local and public tags and releases for an unused version. Update `release.json`, the MASTER header and JSON example, guide version, dates, sample commands, README links and newest [changelog](CHANGELOG.md) entry together. Change state schema only with an intentional migration plan.
 2. Preserve all approved hashes in `baselines.sha256`. Run `shasum -a 256 templates/MASTER.md` at the old and new revisions. Record each approved digest once in lowercase on its own line. The first two baselines are 1.0 (verified by reversing and reapplying the original patch) and 1.1 (the original import). Keep historical archives private.
 3. Review the staged paths, diff, author metadata and all outgoing commits. Use a verified GitHub no-reply identity. When maintaining a separate private source, fetch the public branch in a dedicated public clone. Reconcile public contributions first. Copy only individually reviewed public files there and inspect additions and deletions. Never push private ancestry, research notes, backups, local guides or mission state. Keep the public history linear across snapshots.
-4. Commit the reviewed candidate. Run all checks in two independent clean checkouts. Compare ZIPs byte for byte, inspect each member against the source or generated starter, check the manifest and exercise both setup paths. Generate the companion digest from inside `dist/`, substituting the new release number.
+4. Commit the reviewed candidate. Run all checks in two independent clean checkouts. Compare ZIPs byte for byte, inspect each member against the source or generated starter, check the manifest and exercise both setup paths. Verify the automatically generated companion digest from inside `dist/`, substituting the new release number.
 
 ```sh
 cd dist
-zip="master-workflow-v1.3.0.zip"
-shasum -a 256 "$zip" > "$zip.sha256"
+zip="master-workflow-v1.4.0.zip"
 shasum -a 256 -c "$zip.sha256"
 ```
 
 5. With release authorization, push only the reviewed public branch with `--no-follow-tags`. Wait for passing CI on the exact commit before creating and pushing that single new tag. Keep publishing outside pull request CI. Attach the checked ZIP and checksum to a new release with install and upgrade notes. Download anonymously, compare the digest and repeat setup. Verify links, license, default branch, tag target and private reporting. Record both revisions when they differ. Never replace published assets or reuse a version.
 
 The manifest covers every other payload file. Hashes detect differences only when compared with a trusted reference. Review action pins against upstream release commits before updating CI.
+
+## Build and test the installer
+
+Use Python 3.10+, Node 22.14+ on a supported [LTS line](https://nodejs.org/en/about/previous-releases), npm and Git for the tracking fixture. No dependency installation is required. Run the Python checks above and these commands at the kit root.
+
+```sh
+npm run build
+npm test
+npm pack --offline --dry-run
+npm pack --offline
+npm run test:pack
+```
+
+Set the npm version in `package.json` with each release. Review the canonical loader before appending its SHA-256 to `loader-baselines.sha256` when it changes. Keep both baseline lists oldest first, current digest last, with no duplicates. The build and prepack use `scripts/kit.py npm` to generate ignored `cli/assets.json`. Unexpected changes at the same version fail. Compare the tarball’s seven files against the allowlist. It must contain the binary, two modules, generated assets, license, README and package metadata only. Never include private records, maintenance instructions, tests or developer scripts. The smoke test compares the tarball to source and ZIP and uses an empty npm cache and disposable project offline. Check Linux, macOS and Windows CI results. The manual setup tests simulate local setup. Record a live fresh-session loader check separately.
+
+For a standalone trial with the provisional name in a POSIX shell, run from the kit root after packing.
+
+```sh
+tarball="$PWD/master-workflow-1.4.0.tgz"
+target="$(mktemp -d)" && cd "$target" &&
+npm exec --offline --yes --ignore-scripts --package="$tarball" -- master-workflow init --yes &&
+npm exec --offline --yes --ignore-scripts --package="$tarball" -- master-workflow status &&
+npm exec --offline --yes --ignore-scripts --package="$tarball" -- master-workflow doctor &&
+npm exec --offline --yes --ignore-scripts --package="$tarball" -- master-workflow update --yes &&
+npm exec --offline --yes --ignore-scripts --package="$tarball" -- master-workflow remove --yes
+```
+
+## npm release
+
+**Future manual steps only.** The public registry returned “Not found” for `master-workflow` on December 22, 2026. This proves neither availability nor ownership. Do not run a namesake. With release authorization, verify the registry, intended publisher, access and package history before proceeding.
+
+```sh
+npm config get registry
+npm whoami
+npm view master-workflow name maintainers repository dist-tags versions --json
+npm owner ls master-workflow
+```
+
+For an existing package require verified control and project identity. For a new package confirm the publishing identity and right to the name. If uncertain, select a controlled scope and change only the package name in `package.json`, keeping the binary `master-workflow`. Adjust examples and filenames, rebuild and repeat all checks. Publish only an authorized, reviewed tarball matching the approved GitHub release after CI passes. Keep this separate from CI.
+
+```sh
+npm publish --dry-run ./master-workflow-1.4.0.tgz --access public --tag latest
+npm publish ./master-workflow-1.4.0.tgz --access public --tag latest
+npm view master-workflow@latest version dist.integrity repository maintainers --json
+npm owner ls master-workflow
+```
+
+Download with `npm pack master-workflow@1.4.0 --ignore-scripts` in a new empty temporary directory. Compare the tarball byte for byte with the local one, verify the latest tag and publisher and repeat the disposable lifecycle. Only after verifying ownership and publication under this exact name, promote these examples to the README and recheck the public ZIP prompt in a fresh session.
+
+```sh
+npx master-workflow@latest init
+npx master-workflow@latest update
+```
+
+[The npm exec resolver](https://docs.npmjs.com/cli/v11/commands/npm-exec/) uses the requested package specifier. `@latest` asks for the version selected by the publisher’s latest distribution tag. The CLI installs the assets inside that version. Review changes before applying them.

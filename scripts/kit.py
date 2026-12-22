@@ -136,6 +136,7 @@ def package(root, version, files):
     dist.mkdir(exist_ok=True)
     directory = dist / f"master-workflow-v{version}"
     archive = dist / (directory.name + ".zip")
+    checksum = dist / (archive.name + ".sha256")
     with tempfile.TemporaryDirectory(dir=dist) as temp:
         stage = Path(temp) / directory.name
         stage.mkdir()
@@ -153,11 +154,46 @@ def package(root, version, files):
             raise ValueError(f"Different output at {directory}. Review release version.")
         if read(archive) not in (None, output.read_bytes()):
             raise ValueError(f"Different archive at {archive}. Review release version.")
+        sidecar = f"{digest(output.read_bytes())}  {archive.name}\n".encode()
+        if read(checksum) not in (None, sidecar):
+            raise ValueError(f"Different checksum at {checksum}. Review release version.")
         if not directory.exists():
             stage.rename(directory)
         if not archive.exists():
             output.rename(archive)
-    print(directory, archive, sep="\n")
+        if not checksum.exists():
+            (Path(temp) / checksum.name).write_bytes(sidecar)
+            (Path(temp) / checksum.name).rename(checksum)
+    print(directory, archive, checksum, sep="\n")
+
+
+def npm_assets(root, version, files):
+    meta = json.loads(read(root / "package.json"))
+    if meta["version"] != version or meta["bin"] != {"master-workflow": "cli/main.mjs"}:
+        raise ValueError("npm version or binary disagrees with the kit")
+
+    def approved(path, name):
+        hashes = (read(root / path) or b"").decode().splitlines()
+        if (not hashes or len(set(hashes)) != len(hashes) or
+                any(not re.fullmatch("[0-9a-f]{64}", h) for h in hashes) or
+                hashes[-1] != digest(files[name])):
+            raise ValueError(f"Review {name} against {path} before building")
+        return hashes
+
+    assets = {
+        "version": version,
+        "masters": approved("baselines.sha256", MASTER),
+        "loaders": approved("loader-baselines.sha256", "AGENTS.addition.md"),
+        "files": {key: files[key].decode() for key in (MASTER, AGENTS, "AGENTS.addition.md", "LICENSE")},
+    }
+    output = root / "cli/assets.json"
+    data = (json.dumps(assets, ensure_ascii=False, indent=2) + "\n").encode()
+    previous = read(output)
+    if previous == data:
+        return
+    if previous is not None and json.loads(previous).get("version") == version:
+        raise ValueError("Different npm assets at this version. Inspect and rebuild in a clean checkout.")
+    replace(output, data, output.parent)
 
 
 def inspect_target(target, known, files=None):
@@ -278,6 +314,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("validate")
     commands.add_parser("package")
+    commands.add_parser("npm")
     commands.add_parser("inspect").add_argument("target", type=Path)
     update = commands.add_parser("update", allow_abbrev=False)
     update.add_argument("target", type=Path)
@@ -304,6 +341,8 @@ def main():
     print(f"Static checks passed for {version}. No live mission tested.")
     if args.command == "package":
         package(ROOT, version, files)
+    elif args.command == "npm":
+        npm_assets(ROOT, version, files)
     elif args.command == "update":
         before, changes = plan(target, files, known)
         if changes and args.apply:

@@ -1,0 +1,19 @@
+[
+  {"name":"local rules","text":"Run tests before review.","refuse":false},
+  {"name":"CRLF","text":"# Café\r\nKeep this.\r\n","refuse":false},
+  {"name":"existing block","text":"First.\n{{loader}}Last.\n","refuse":false},
+  {"name":"duplicate","text":"{{loader}}{{loader}}","refuse":true},
+  {"name":"missing end","text":"<!-- BEGIN MASTER WORKFLOW -->\n","refuse":true},
+  {"name":"missing start","text":"<!-- END MASTER WORKFLOW -->\n","refuse":true},
+  {"name":"reversed","text":"<!-- END MASTER WORKFLOW -->\n<!-- BEGIN MASTER WORKFLOW -->\n","refuse":true},
+  {"name":"wrong case","text":"<!-- begin master workflow -->\n<!-- end master workflow -->\n","refuse":true},
+  {"name":"inline","text":"See <!-- BEGIN MASTER WORKFLOW -->\n<!-- END MASTER WORKFLOW -->","refuse":true},
+  {"name":"indented","text":"    <!-- BEGIN MASTER WORKFLOW -->\n    <!-- END MASTER WORKFLOW -->\n","refuse":true},
+  {"name":"comment","text":"<!--\n{{loader}}-->\n","refuse":true},
+  {"name":"fenced","text":"```markdown\n{{loader}}```\n","refuse":true},
+  {"name":"unterminated fence","text":"~~~~text\n~~~\n","refuse":true},
+  {"name":"unterminated comment","text":"<!-- docs","refuse":true},
+  {"name":"legacy heading","text":"## Autonomous mission workflow\n","refuse":true},
+  {"name":"legacy reference","text":"Read MASTER.md before edits.","refuse":true},
+  {"name":"legacy and managed","text":"{{loader}}Check .master/ first.","refuse":true}
+]

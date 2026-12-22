@@ -35,14 +35,36 @@ The prompt follows the [latest stable release](https://github.com/Shane-Michel/m
 
 ## Terminal install
 
-The npm name and publication are **unverified**. Use a reviewed local tarball now with Node.js 22.14+ and npm. From the project root, with the tarball in the parent directory, use a POSIX shell or PowerShell to preview and then confirm the installation.
+From your project root, run this command with Node.js 22.14+ and npm.
 
 ```sh
-npm exec --offline --yes --ignore-scripts --package="$PWD/../master-workflow-1.4.0.tgz" -- master-workflow init --dry-run
+npx master-workflow@latest init
+```
+
+If npm asks to download [master-workflow](https://www.npmjs.com/package/master-workflow), confirm the package name. Review the target and proposed changes before approving the install. Start a fresh Codex session and use the [read-only check above](#quick-install).
+
+The installer preserves existing project rules and adds no project dependencies. Append `--dry-run` to preview without writing. For an upgrade, `@latest` selects the installer tagged latest on npm.
+
+```sh
+npx master-workflow@latest status
+npx master-workflow@latest doctor
+npx master-workflow@latest update
+```
+
+To preview removal, run `npx master-workflow@latest remove --dry-run`. See [backup and recovery](docs/QUICKSTART.md#cli-recovery) before restoring files.
+
+<details>
+<summary>Install offline from a verified tarball</summary>
+
+Place the verified tarball in the parent directory of your project. From the project root, use a POSIX shell or PowerShell.
+
+```sh
 npm exec --offline --yes --ignore-scripts --package="$PWD/../master-workflow-1.4.0.tgz" -- master-workflow init
 ```
 
-The first `--yes` is for npm. Append `--yes` after `init` for an unattended write. Start a fresh session and check the loader as above. See [commands and recovery](docs/QUICKSTART.md#terminal-setup) and [future npx examples](docs/MAINTAINERS.md#npm-release).
+The first `--yes` is for npm. The installer still asks before writing. Append `--yes` after `init` for an unattended install.
+
+</details>
 
 ## Try it
 

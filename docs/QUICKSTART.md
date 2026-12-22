@@ -1,12 +1,12 @@
 # MASTER Workflow Kit for Codex
 
-Version: 1.4.0 | Updated: 2026-12-22 | State schema: 2
+Version: 1.4.1 | Updated: 2026-12-22 | State schema: 2
 
 Use **manual setup** for the ZIP, **terminal setup** for the standalone installer or **source setup** for the Python updater. Try a disposable folder first. Shell examples use a POSIX shell.
 
 ## Manual setup
 
-1. Use **master-workflow-v1.4.0.zip** and its **.zip.sha256** from the same stable [release](https://github.com/Shane-Michel/master-workflow/releases) when published, or a trusted local build. Never use GitHub’s source archives or the maintenance `AGENTS.md`. Work in a new private temporary directory outside the project. Require a single digest naming that exact basename. Compare the digest to `shasum -a 256 master-workflow-v1.4.0.zip` or `sha256sum master-workflow-v1.4.0.zip` before extraction.
+1. Use **master-workflow-v1.4.1.zip** and its **.zip.sha256** from the same stable [release](https://github.com/Shane-Michel/master-workflow/releases), or use a trusted local build. Never use GitHub’s source archives or the maintenance `AGENTS.md`. Work in a new private temporary directory outside the project. Require a single digest naming that exact basename. Compare the digest to `shasum -a 256 master-workflow-v1.4.1.zip` or `sha256sum master-workflow-v1.4.1.zip` before extraction.
 2. Inspect the verified archive. Require exactly the seven unique regular top-level files listed under **Bundle and limits**. Reject links, unexpected paths, duplicate names and unreasonable sizes. Extract those same verified bytes into a fresh empty directory. Check the manifest version against the tag and all six file digests. The remaining steps work offline.
 3. Stop other writers. Confirm the project root and inspect every intended path and parent. Stop **before writing** for links, unexpected types, pending updates, unsafe conflicts or uncertainty. Identify the active instructions. A nonempty root `AGENTS.override.md` wins over `AGENTS.md`. Check nested instructions and never write inactive rules. Review existing MASTER, marked blocks and notices against trusted releases. Stop for customized or unknown content, duplicate, hidden, reversed or incomplete markers, old unmarked workflow sections or a downgrade. Reconcile differences manually first.
 4. Check for already tracked private files, including in linked worktrees. Stop if found. Never automatically untrack them. Back up all affected files privately outside the project. Recheck for changes before each write. Preserve local rules and line endings. Add missing `.master/` and `.master-workflow-*/` patterns to project ignore rules or local Git excludes, even before creating private records. Verify exclusions in Git. Keep the project’s own license.
@@ -36,13 +36,19 @@ Compare installed files to the bundle and backups, check the notice and exclusio
 
 ## Terminal setup
 
-Use Node.js 22.14 or later on a supported LTS line and npm. With a trusted local tarball one directory above the project, run this from the project root.
+Use Node.js 22.14 or later on a supported LTS line and npm. From the project root, run the [published installer](https://www.npmjs.com/package/master-workflow).
 
 ```sh
-npm exec --offline --yes --ignore-scripts --package="$PWD/../master-workflow-1.4.0.tgz" -- master-workflow init
+npx master-workflow@latest init
 ```
 
-npm uses its cache and runs the bundled binary. The CLI needs no downloads, Git executable, Python, global installation or changes to application dependencies. npm publication and the name are unconfirmed. Use only a package you trust.
+If npm asks to download the package, confirm the name. Review the installer’s preview before approving changes. For offline use, place a verified local tarball one directory above the project and run the following command instead.
+
+```sh
+npm exec --offline --yes --ignore-scripts --package="$PWD/../master-workflow-1.4.1.tgz" -- master-workflow init
+```
+
+npm uses its cache and runs the bundled binary. The CLI needs no downloads, Git executable, Python, global installation or changes to application dependencies. In the offline command, the first `--yes` applies to npm. The installer still asks before writing.
 
 Replace `init` at the end with another command. An optional directory after the command selects that exact target. Default is the current directory. Check the printed path. Stop writers and inspect the preview. The CLI asks once in a terminal. Use `--dry-run` to preview or append `--yes` to approve writes without a terminal. Neither bypasses checks.
 
@@ -73,7 +79,7 @@ Use Git and Python 3.10 or later. The tool uses only the standard library. From 
 
 ```sh
 target="" &&
-git clone --branch v1.4.0 --depth 1 "https://github.com/Shane-Michel/master-workflow.git" "master-workflow-kit" &&
+git clone --branch v1.4.1 --depth 1 "https://github.com/Shane-Michel/master-workflow.git" "master-workflow-kit" &&
 cd "master-workflow-kit" &&
 python3 --version &&
 target="$(mktemp -d)" &&
@@ -114,7 +120,7 @@ its answer. Otherwise inspect directly. Do not edit, create mission state,
 change settings or run project scripts. Mark unconfirmed capabilities unknown.
 ```
 
-Look for the loader, version 1.4.0, and a rule such as checking which tests actually ran. An empty folder may have no test commands. A scout start alone does not establish a result. Separate confirmed controls from requests. Reading a named file on demand does not prove automatic discovery. If the loader was missing, follow troubleshooting below.
+Look for the loader, version 1.4.1, and a rule such as checking which tests actually ran. An empty folder may have no test commands. A scout start alone does not establish a result. Separate confirmed controls from requests. Reading a named file on demand does not prove automatic discovery. If the loader was missing, follow troubleshooting below.
 
 ## First task
 

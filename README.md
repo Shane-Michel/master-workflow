@@ -59,7 +59,7 @@ To preview removal, run `npx master-workflow@latest remove --dry-run`. See [back
 Place the verified tarball in the parent directory of your project. From the project root, use a POSIX shell or PowerShell.
 
 ```sh
-npm exec --offline --yes --ignore-scripts --package="$PWD/../master-workflow-1.4.0.tgz" -- master-workflow init
+npm exec --offline --yes --ignore-scripts --package="$PWD/../master-workflow-1.4.1.tgz" -- master-workflow init
 ```
 
 The first `--yes` is for npm. The installer still asks before writing. Append `--yes` after `init` for an unattended install.

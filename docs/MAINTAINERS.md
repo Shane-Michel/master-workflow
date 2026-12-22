@@ -31,7 +31,7 @@ Preview only the intended disposable target. Follow the [source walkthrough](QUI
 
 ```sh
 cd dist
-zip="master-workflow-v1.4.0.zip"
+zip="master-workflow-v1.4.1.zip"
 shasum -a 256 -c "$zip.sha256"
 ```
 
@@ -53,10 +53,10 @@ npm run test:pack
 
 Set the npm version in `package.json` with each release. Review the canonical loader before appending its SHA-256 to `loader-baselines.sha256` when it changes. Keep both baseline lists oldest first, current digest last, with no duplicates. The build and prepack use `scripts/kit.py npm` to generate ignored `cli/assets.json`. Unexpected changes at the same version fail. Compare the tarball’s seven files against the allowlist. It must contain the binary, two modules, generated assets, license, README and package metadata only. Never include private records, maintenance instructions, tests or developer scripts. The smoke test compares the tarball to source and ZIP and uses an empty npm cache and disposable project offline. Check Linux, macOS and Windows CI results. The manual setup tests simulate local setup. Record a live fresh-session loader check separately.
 
-For a standalone trial with the provisional name in a POSIX shell, run from the kit root after packing.
+For a standalone trial in a POSIX shell, run from the kit root after packing.
 
 ```sh
-tarball="$PWD/master-workflow-1.4.0.tgz"
+tarball="$PWD/master-workflow-1.4.1.tgz"
 target="$(mktemp -d)" && cd "$target" &&
 npm exec --offline --yes --ignore-scripts --package="$tarball" -- master-workflow init --yes &&
 npm exec --offline --yes --ignore-scripts --package="$tarball" -- master-workflow status &&
@@ -67,7 +67,7 @@ npm exec --offline --yes --ignore-scripts --package="$tarball" -- master-workflo
 
 ## npm release
 
-**Future manual steps only.** The public registry returned “Not found” for `master-workflow` on December 22, 2026. This proves neither availability nor ownership. Do not run a namesake. With release authorization, verify the registry, intended publisher, access and package history before proceeding.
+Publish [master-workflow](https://www.npmjs.com/package/master-workflow) manually with release authorization. Check the registry, publisher, access and package history. Verify that the proposed version is unused and the README in the tarball matches the approved GitHub source, including the live install command.
 
 ```sh
 npm config get registry
@@ -76,16 +76,16 @@ npm view master-workflow name maintainers repository dist-tags versions --json
 npm owner ls master-workflow
 ```
 
-For an existing package require verified control and project identity. For a new package confirm the publishing identity and right to the name. If uncertain, select a controlled scope and change only the package name in `package.json`, keeping the binary `master-workflow`. Adjust examples and filenames, rebuild and repeat all checks. Publish only an authorized, reviewed tarball matching the approved GitHub release after CI passes. Keep this separate from CI.
+Stop if ownership or project identity is uncertain. After CI passes and the GitHub release is verified, publish the same reviewed tarball used for the dry run. If npm reports that publication is processing, wait for the expected version and verify the registry before retrying.
 
 ```sh
-npm publish --dry-run ./master-workflow-1.4.0.tgz --access public --tag latest
-npm publish ./master-workflow-1.4.0.tgz --access public --tag latest
+npm publish --dry-run ./master-workflow-1.4.1.tgz --access public --tag latest
+npm publish ./master-workflow-1.4.1.tgz --access public --tag latest
 npm view master-workflow@latest version dist.integrity repository maintainers --json
 npm owner ls master-workflow
 ```
 
-Download with `npm pack master-workflow@1.4.0 --ignore-scripts` in a new empty temporary directory. Compare the tarball byte for byte with the local one, verify the latest tag and publisher and repeat the disposable lifecycle. Only after verifying ownership and publication under this exact name, promote these examples to the README and recheck the public ZIP prompt in a fresh session.
+Download with `npm pack master-workflow@1.4.1 --ignore-scripts` in a new empty temporary directory. Compare the tarball byte for byte with the local one, verify the latest tag and publisher and repeat the disposable lifecycle. Verify the live commands below in a disposable project with a fresh npm cache. Compare the README on the public npm page with GitHub and recheck the public ZIP prompt in a fresh session.
 
 ```sh
 npx master-workflow@latest init

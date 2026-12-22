@@ -1,5 +1,10 @@
 # MASTER workflow history
 
+## 1.4.1 (2026-12-22)
+
+- Show `npx master-workflow@latest init` in both the npm and GitHub READMEs. Keep offline setup available.
+- Update the quick start and maintainer guide for the published package. The CLI, loader, workflow rules and state schema are unchanged. No migration is needed.
+
 ## 1.4.0 (2026-12-22)
 
 - Add a verified ZIP install prompt and a standalone Node installer with preview, diagnostics, upgrades, private backups and selective removal.

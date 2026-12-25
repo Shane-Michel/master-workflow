@@ -1,5 +1,8 @@
 # MASTER Workflow Kit for Codex
 
+[![npm weekly downloads](https://img.shields.io/npm/dw/master-workflow?label=npm%20weekly%20downloads)](https://www.npmjs.com/package/master-workflow)
+[![npm total downloads (last 18 months)](https://img.shields.io/npm/d18m/master-workflow?label=npm%20total%20downloads%20%2818%20mo%29)](https://www.npmjs.com/package/master-workflow)
+
 Give Codex a project workflow that checks its work and records where to resume.
 
 ## Quick Install

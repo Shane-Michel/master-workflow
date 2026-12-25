@@ -114,20 +114,37 @@ test('starter with later additions retains just project rules', t => {
   assert.equal(get(a), 'local\n')
 })
 
-// Restore the two pre-1.4.2 paragraphs. The shipped digest list, not the
-// version string, must recognize these bytes without adding test hashes.
+// Base historical inputs on the published text, independent of today's
+// template. The shipped digest list must recognize each reconstruction.
+const published = read('tests/fixtures/master-1.4.2.txt')
 function previousMaster(release) {
-  return master.replace(/### Stopping a mission[^]*?(?=## 10\.)/, [
+  return published.replace(/### Stopping a mission[^]*?(?=## 10\.)/, [
     'On a user stop, pause or cleared goal, halt new work immediately. Safely stop',
     'owned workers and processes through available controls, report unresolved',
     'activity and checkpoint as `PAUSED` if permitted. Leave unrelated processes',
     'alone. Do not resume without renewed direction.', '', ''
   ].join('\n')).replace(/At a mission-wide limit[^]*?(?=Never start another turn)/,
     'Stop at the applicable limit with `LIMIT_REACHED` for unfinished work.\n')
-    .replace('Version: ' + version, 'Version: ' + release)
+    .replace('Version: 1.4.2', 'Version: ' + release)
     .replace(/Updated: [\d-]+/, 'Updated: ' + (release === '1.3.0' ? '2026-12-18' : '2026-12-22'))
-    .replace('"instructions_version": "' + version, '"instructions_version": "' + release)
+    .replace('"instructions_version": "1.4.2"', `"instructions_version": "${release}"`)
 }
+
+test('1.4.2 upgrade preserves pending jobs and shared loader', t => {
+  const state = '.master/missions/interrupted/state.json'
+  const history = JSON.stringify({ schema_version: 2, instructions_version: '1.4.2',
+    external_actions: [{ id: 'export', status: 'unknown', job: '42' }], extra: true })
+  const { run, get, snapshot } = fixture(t, { [m]: published, [a]: starter, [state]: history })
+  assert.match(run('status'), /1\.4\.2.*outdated/)
+  run('update', ['--dry-run'])
+  run('update', ['--yes'])
+  assert.equal(get(m), master)
+  assert.equal(get(a), starter)
+  assert.equal(get(state), history)
+  const after = snapshot()
+  assert.match(run('update', ['--yes']), /Already current/)
+  assert.deepEqual(snapshot(), after)
+})
 
 test('whitespace override, recognized upgrade, preview, backup and manual ownership', t => {
   const old = previousMaster('1.3.0')

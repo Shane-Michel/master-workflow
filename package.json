@@ -1,6 +1,6 @@
 {
   "name": "master-workflow",
-  "version": "1.4.2",
+  "version": "1.5.0",
   "description": "Install and check MASTER Workflow Kit for Codex projects",
   "license": "MIT",
   "repository": "github:Shane-Michel/master-workflow",

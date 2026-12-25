@@ -1,12 +1,12 @@
 # MASTER Workflow Kit for Codex
 
-Version: 1.4.2 | Updated: 2026-12-22 | State schema: 2
+Version: 1.5.0 | Updated: 2026-12-25 | State schema: 2
 
 Use **manual setup** for the ZIP, **terminal setup** for the standalone installer or **source setup** for the Python updater. Try a disposable folder first. Shell examples use a POSIX shell.
 
 ## Manual setup
 
-1. Use **master-workflow-v1.4.2.zip** and its **.zip.sha256** from the same stable [release](https://github.com/Shane-Michel/master-workflow/releases), or use a trusted local build. Never use GitHub’s source archives or the maintenance `AGENTS.md`. Work in a new private temporary directory outside the project. Require a single digest naming that exact basename. Compare the digest to `shasum -a 256 master-workflow-v1.4.2.zip` or `sha256sum master-workflow-v1.4.2.zip` before extraction.
+1. Use **master-workflow-v1.5.0.zip** and its **.zip.sha256** from the same stable [release](https://github.com/Shane-Michel/master-workflow/releases), or use a trusted local build. Never use GitHub’s source archives or the maintenance `AGENTS.md`. Work in a new private temporary directory outside the project. Require a single digest naming that exact basename. Compare the digest to `shasum -a 256 master-workflow-v1.5.0.zip` or `sha256sum master-workflow-v1.5.0.zip` before extraction.
 2. Inspect the verified archive. Require exactly the seven unique regular top-level files listed under **Bundle and limits**. Reject links, unexpected paths, duplicate names and unreasonable sizes. Extract those same verified bytes into a fresh empty directory. Check the manifest version against the tag and all six file digests. The remaining steps work offline.
 3. Stop other writers. Confirm the project root and inspect every intended path and parent. Stop **before writing** for links, unexpected types, pending updates, unsafe conflicts or uncertainty. Identify the active instructions. A nonempty root `AGENTS.override.md` wins over `AGENTS.md`. Check nested instructions and never write inactive rules. Review existing MASTER, marked blocks and notices against trusted releases. Stop for customized or unknown content, duplicate, hidden, reversed or incomplete markers, old unmarked workflow sections or a downgrade. Reconcile differences manually first.
 4. Check for already tracked private files, including in linked worktrees. Stop if found. Never automatically untrack them. Back up all affected files privately outside the project. Recheck for changes before each write. Preserve local rules and line endings. Add missing `.master/` and `.master-workflow-*/` patterns to project ignore rules or local Git excludes, even before creating private records. Verify exclusions in Git. Keep the project’s own license.
@@ -45,7 +45,7 @@ npx master-workflow@latest init
 If npm asks to download the package, confirm the name. Review the installer’s preview before approving changes. For offline use, place a verified local tarball one directory above the project and run the following command instead.
 
 ```sh
-npm exec --offline --yes --ignore-scripts --package="$PWD/../master-workflow-1.4.2.tgz" -- master-workflow init
+npm exec --offline --yes --ignore-scripts --package="$PWD/../master-workflow-1.5.0.tgz" -- master-workflow init
 ```
 
 npm uses its cache and runs the bundled binary. The CLI needs no downloads, Git executable, Python, global installation or changes to application dependencies. In the offline command, the first `--yes` applies to npm. The installer still asks before writing.
@@ -91,7 +91,7 @@ Use Git and Python 3.10 or later. The tool uses only the standard library. From 
 
 ```sh
 target="" &&
-git clone --branch v1.4.2 --depth 1 "https://github.com/Shane-Michel/master-workflow.git" "master-workflow-kit" &&
+git clone --branch v1.5.0 --depth 1 "https://github.com/Shane-Michel/master-workflow.git" "master-workflow-kit" &&
 cd "master-workflow-kit" &&
 python3 --version &&
 target="$(mktemp -d)" &&
@@ -132,7 +132,9 @@ its answer. Otherwise inspect directly. Do not edit, create mission state,
 change settings or run project scripts. Mark unconfirmed capabilities unknown.
 ```
 
-Look for the loader, version 1.4.2, and a rule such as checking which tests actually ran. An empty folder may have no test commands. A scout start alone does not establish a result. Separate confirmed controls from requests. Reading a named file on demand does not prove automatic discovery. If the loader was missing, follow troubleshooting below.
+Look for the loader, version 1.5.0, and a rule such as checking which tests actually ran. An empty folder may have no test commands. A scout start alone does not establish a result. Separate confirmed controls from requests. Reading a named file on demand does not prove automatic discovery. If the loader was missing, follow troubleshooting below.
+
+For an authorized CLI run that needs a different reasoning effort, check `codex exec --help` or `codex review --help` and the selected model's supported levels. Use `--effort` only when available and permitted. Keep locked settings. Record a requested value separately from any confirmation the runtime provides.
 
 ## First task
 
@@ -171,6 +173,8 @@ anything skipped. Do not commit or publish.
 
 Run `sh test.sh` yourself and repeat the final pipeline above. After a successful fix expect exit zero and a count of `1` for the uppercase input. Check that the added test really exercises uppercase and would fail on the old script. Review the file contents and command transcript. In Git, use `git status --short`, `git diff` and `git diff --cached` and open untracked files separately. A proposed command or zero discovered tests provides no evidence of the fix.
 
+Try `printf 'closed open\nOpEn Bug\n' | sh count.sh -`. Expect `1` because only the first field counts. A whole-line search could pass the original tests and still count both lines. Check that the original data and assertions survived. Separately review whether the fix follows the existing shell conventions and avoids unnecessary dependencies. With delegation disabled, identify this as self-review.
+
 ## Planning and steering
 
 For the next feature, try this prompt in an ordinary chat or use `/plan` if available.
@@ -198,7 +202,7 @@ Record the tested inputs, results and next step under .master/.
 
 While work runs, ask for a status update or add a correction such as “Also match the status argument without regard to case.” Expect work to continue after a status update. For the correction, look for a new `CLOSED` case returning `1` and fresh results for affected checks. A pause should stop work until you request continuation.
 
-After interruption, select the matching chat if available or open the same project in a new session. Identify the mission by its objective and ID before continuing.
+After interruption, select the matching chat if available or open the same project in a new session. Identify the mission by its objective and ID. Switching sessions can leave the previous turn running. If ownership is unclear, inspect read-only until the previous master stops or hands off, including before updating checkpoints.
 
 ```text
 Read the current project instructions and MASTER.md. Find the matching ticket
@@ -206,12 +210,15 @@ counter mission under .master/missions/. Stop if the match is ambiguous.
 Check state.json, its previous checkpoint, evidence and handoff against the
 files, branch, environment, latest corrections, permissions and live activity.
 Recheck mode, goal, model, provider, effort and available controls.
-Preserve mission IDs, counters, deadline and scope. Recheck stale evidence. Never
-repeat an external action with an unknown outcome. Save the reconciled
+Preserve mission IDs, counters, deadline and scope. Recheck stale evidence.
+Follow any pending job by its original handle. Never repeat an operation
+with unknown effects. Only after confirming ownership, save the reconciled
 checkpoint and continue the next safe step.
 ```
 
 Native resume depends on the client. A worker ID or process handle may differ from a session ID. Check the original process has stopped before starting another. Mission files help reconstruct progress. They cannot restart workers or restore lost source files.
+
+For example, if a build service accepted a job before a disconnect, look up that job through the original service. Wait within limits or continue independent work. Verify the returned artifact against the intended inputs. If the job cannot be located, record the uncertainty and hold any retry that could duplicate it. Keep private links and tokens out of mission records.
 
 ## Updates and removal
 

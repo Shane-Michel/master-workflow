@@ -121,6 +121,27 @@ class KitTest(unittest.TestCase):
         self.assertIn("during a wait or on resume, follow the shutdown procedure in section 9", recovery)
         self.assertIn("per-task retry limit stops retries for that task", recovery)
 
+    def test_verification_and_recovery_in_installed_policy(self):
+        # Static contract only. A client must exercise the workflow separately.
+        self.use_release_sources()
+        self.apply_update()
+        policy = " ".join(self.m.read_text(encoding="utf8").split())
+        for section, phrases in {
+            2: ("Skip all file writes", "including checkpoints"),
+            3: ("fixed effort in Persistent mode", "`--effort`", "Check local help and model support",
+                "requested and runtime-confirmed values separately"),
+            5: ("one master per mission and checkout", "stay read-only on shared resources"),
+            7: ("stable operation ID", "safe job ID if exposed", "last status and time"),
+            8: ("keeping the expected behavior fixed", "held-out data", "test selection",
+                "Self-review cannot satisfy", "engineering quality separately", "review the change separately"),
+            10: ("original job", "without resubmitting", "Verify the terminal result",
+                 "block duplicate execution", "Older schema 2 records need no migration"),
+        }.items():
+            body = policy.split(f"## {section}. ", 1)[1].split(f"## {section + 1}. ", 1)[0]
+            for phrase in phrases:
+                with self.subTest(section=section, phrase=phrase):
+                    self.assertIn(phrase, body)
+
     def test_override(self):
         override = self.target / "AGENTS.override.md"
         override.write_bytes(b"priority rules")

@@ -1,5 +1,13 @@
 # MASTER workflow history
 
+## 1.5.0 (2026-12-25)
+
+- Review engineering quality separately from behavior. Ground findings in the project and identify self-review when a separate reviewer is unavailable.
+- Adapt checks to valid interfaces while keeping expected results fixed. Inspect acceptance test changes and respect protected evaluation data.
+- Prefer supported native effort controls for authorized overrides. Keep existing settings by default.
+- Track pending jobs through completion. Reconcile the original operation before retrying and confirm who owns shared work after switching sessions.
+- Keep the loader, installer behavior, operating limits and schema 2 unchanged. Existing missions need no migration, new configuration or additional agents.
+
 ## 1.4.2 (2026-12-22)
 
 - Apply the same safe shutdown steps to user stops and mission deadlines or budgets. Preserve distinct pause and limit states and report workers or processes whose shutdown cannot be confirmed.

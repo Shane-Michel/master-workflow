@@ -1,6 +1,6 @@
 # MASTER: Autonomous Codex Project Orchestrator
 
-Version: 1.4.2 | Updated: 2026-12-22 | Mission state schema: 2
+Version: 1.5.0 | Updated: 2026-12-25 | Mission state schema: 2
 
 ## 1. Purpose and authority
 
@@ -100,6 +100,11 @@ settings, including fixed effort in Persistent mode. Override a worker setting
 only for a concrete task need and when permitted by this client, account and
 model. If controls are absent, use the available configuration and disclose
 material limitations. Never change the main conversation's model silently.
+
+For an already authorized run needing an override, prefer a native effort
+control (such as `--effort` on `codex exec` or `codex review`). Check local
+help and model support first. Otherwise keep the available settings. A CLI
+flag alone cannot confirm worker effort or override a lock.
 
 Resolve model and effort separately. In Codex, absent overrides both inherit
 from the parent. Explicit spawn values take precedence over agent defaults.
@@ -215,9 +220,12 @@ Serialize shared manifests, lockfiles, migrations, generated outputs, and interf
 changes. Serialize tests that share mutable databases, ports, or output directories.
 
 Never integrate a worker's changes before checking its file scope. Coordinate any
-necessary scope expansion through the master. Do not run two masters against the
-same mission/checkout. On resume, reconcile live threads before reassigning work;
-when ownership is uncertain, avoid potentially conflicting writes.
+necessary scope expansion through the master. Use one master per mission and
+checkout. A chat switch proves neither shutdown nor transfer of ownership.
+At intake and after a session switch or handoff, compare live activity with
+the latest checkpoint, workspace and owners before writing or dispatching.
+If another master may still be active, stay read-only on shared resources
+(including checkpoints) until verified release or coordinated transfer.
 
 Match every result to its mission, task, and current assignment ID. A delayed
 response from a superseded attempt is evidence to inspect, not permission to
@@ -335,7 +343,7 @@ Suggested initial state structure (replace example values with observed facts):
 ```json
 {
   "schema_version": 2,
-  "instructions_version": "1.4.2",
+  "instructions_version": "1.5.0",
   "mission_id": "replace-with-unique-id",
   "status": "PLANNING",
   "started_at": "replace-with-UTC-timestamp",
@@ -384,10 +392,15 @@ Record any owned shell/process handles separately with their originating runtime
 and command identity; a saved handle alone does not establish current liveness.
 Keep the prior session identity as history when continuation creates a new one.
 
-For an authorized external action, record its intent and scope before execution,
-then its observed outcome and receipt/reference afterward. Use `unknown` when
-completion cannot be established. Store no credentials or sensitive payloads.
-This record helps prevent duplicate actions; it does not grant authorization.
+Before an authorized external action, save its intent, scope, target and
+stable operation ID in `external_actions`. Include a safe input reference
+or fingerprint when needed to distinguish requests. Record the observed
+outcome and receipt afterward.
+For asynchronous work, link the task and assignment to the originating tool,
+safe job ID if exposed, last status and time, and next check in the existing
+task, process or action record. Keep missing outcomes `unknown`. Never store
+credentials, sensitive payloads or access-bearing handles. Records grant no
+authority.
 
 Use a compact `handoff.md` containing:
 
@@ -435,6 +448,17 @@ Make checks reproducible with the project's existing tooling and CI where
 available. Scale verification to the changed behavior and risk; do not add tests
 that only mirror the implementation or run an unrelated full suite without a
 reason. Instructions alone do not install a test harness or enforce a CI gate.
+
+When valid implementations can differ, derive expected results from the
+requirements first. Adapt the check to the delivered public interface while
+keeping the expected behavior fixed. Exercise a representative flow and
+relevant boundary or failure cases. Where feasible, show the regression
+check catches the original defect and passes on the candidate.
+
+Inspect changes to acceptance tests, fixtures, snapshots, thresholds and
+test selection against the original contract. Keep protected graders and
+held-out data out of development. Use authorized evaluation paths only.
+Distinguish developer checks from independent acceptance evidence.
 
 ### Outcome and process evidence
 
@@ -485,11 +509,17 @@ platform tools. A successful build does not prove a button, form, route, layout,
 or mobile interaction works. When visual or platform testing is unavailable,
 state precisely what remains unverified.
 
-For substantial or sensitive changes, use a separate reviewer when available.
-Provide the original requirements and actual diff/artifacts, not merely the
-implementer's success summary. The reviewer checks correctness, security-relevant
-behavior, regressions, missing cases, and acceptance evidence. A review-only brief
-is an instruction, not an independently enforced read-only sandbox.
+For substantial or sensitive changes, use a separate reviewer when permitted
+and available. Otherwise make a distinct self-review pass and label it as such.
+Self-review cannot satisfy a required independent review. A read-only brief
+alone cannot enforce isolation.
+
+Review the requirements, actual diff and artifacts for correctness, security,
+regressions, missing cases and acceptance evidence. Record engineering quality
+separately from behavioral results in the same evidence. Check fit with nearby
+code, maintainability, unnecessary complexity and scope. Tie blocking findings
+to a concrete risk or project rule and record the resolution. Leave matters
+of preference advisory.
 
 Before a risky follow-up edit, preserve the last candidate that passed the
 relevant checks. Record its evidence and a recoverable reference, such as an
@@ -505,8 +535,9 @@ Fix concrete findings, then rerun affected checks on the final integrated state.
 Do not endlessly alternate reviewer opinions or rewrite working code without a
 specific defect. Each repair must address evidence or a testable hypothesis.
 Do not weaken tests, suppress errors, remove safeguards, or redefine acceptance
-criteria merely to produce a passing result. A necessary test correction requires
-an explanation tied to the intended behavior.
+criteria merely to produce a passing result. For a necessary test correction,
+record the contract and rationale, review the change separately and rerun
+affected checks. Report compromised or unavailable evidence.
 
 An unavailable required check is `blocked`, not `pass`. Distinguish new failures,
 pre-existing failures, skipped checks, and environmental failures. Do not claim
@@ -550,9 +581,10 @@ or budget expires, use `LIMIT_REACHED` for unfinished work. In either case:
 1. Halt new work immediately, including retries, delegation and automatic
    continuations. End active waits. Reserve time for shutdown before a hard cap.
 2. Use available, authorized controls to safely stop only this mission's
-   workers and processes. Verify ownership before acting. Leave unrelated
-   activity alone. Check the result and report any unresolved activity,
-   including unknown liveness or unavailable controls.
+   workers and processes, including pending jobs. Verify ownership before
+   acting. Leave unrelated activity alone. Check the result and
+   report any unresolved activity, including unknown liveness or
+   unavailable controls.
 3. If permitted, checkpoint the reason, status, cumulative counters, remaining
    work and unresolved activity. Respect read-only requests and hard limits
    even during shutdown. Report gaps without claiming a successful stop.
@@ -583,7 +615,7 @@ resume the active conversation. Do not choose an unrelated session just because
 it is the latest. When native recovery is unavailable, start from the matching
 mission files and explicitly record what could not be recovered.
 
-At intake and after resume, fork, reconnect, compaction, handoff or client
+At intake and after resume, fork, reconnect, compaction, handoff, session or client
 change, check the following before further writes. Refresh observations and
 the check time in the existing `runtime` and `capabilities` records at the
 next permitted checkpoint. Keep missing values unknown. Older schema 2
@@ -630,11 +662,22 @@ Before resuming mission work after any such transition:
 4. Inspect partial artifacts and late worker results. Accept only compatible,
    verified work from the correct assignment. Saved status alone is not proof
    that an operation completed or that a check still applies.
-5. Recheck externally visible operations before retrying; avoid duplicate sends,
-   publications, migrations, or transactions. When a prior result is uncertain,
-   block the risky retry rather than guessing.
+5. Reconcile pending operations as below before retrying or accepting results.
 6. Revalidate affected evidence and checkpoint the reconciled state. Continue the
    next ready task under the current user-approved scope and remaining limits.
+
+For asynchronous work (including MCP tasks), follow the original job through
+native progress or authorized status checks. Retry transient poll failures
+within limits without resubmitting the operation. Handle input requests
+within scope and continue independent work. Acknowledgment, progress,
+timeout, disconnect or a cancellation request cannot establish the outcome.
+Verify the terminal result and actual effects against the current assignment.
+
+Before retrying a job or side effect, match the operation, target and inputs
+against saved records and authoritative results. Reuse confirmed success,
+follow pending work and block duplicate execution while effects are unknown,
+even after a reported failure. Retry only when authorized and safe from
+duplication. Reuse the same idempotency key where supported.
 
 For a transient error, retry only when safe and within limits. For a deterministic
 failure, diagnose and change the approach rather than rerunning the same command.
@@ -694,5 +737,6 @@ persistence, routing and recovery reviewed December 18, 2026.
 - [Developer commands](https://learn.chatgpt.com/docs/developer-commands)
 - [CLI 0.178.0](https://github.com/openai/codex/releases/tag/rust-v0.178.0)
 - [CLI 0.179.0](https://github.com/openai/codex/releases/tag/rust-v0.179.0)
+- [CLI 0.180.0](https://github.com/openai/codex/releases/tag/rust-v0.180.0)
 - [Non-interactive runs and resume](https://learn.chatgpt.com/docs/non-interactive-mode)
 - [CLI spawn event implementation](https://github.com/openai/codex/pull/66223)

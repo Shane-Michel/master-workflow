@@ -20,6 +20,8 @@ python3 scripts/kit.py package
 
 Validation checks required inputs, release declarations, fenced JSON and the generated loader. Tests use disposable fixtures. Check counts and skips. Record live client results separately. Packaging writes an explicit file list to a versioned directory, ZIP and checksum under `dist/`. Different output at the same version stops the build. Never edit generated output. Use fresh checkouts when comparing candidates.
 
+Review the installed instructions for behavior and engineering quality separately. For recovery changes, exercise a pending job, a lost response and a second session with uncertain ownership where supported. Record which observations came from a live client, a simulation or a static check. Keep the historical text in `tests/fixtures/master-1.4.2.txt` fixed to the published digest. It supplies offline upgrade inputs and stays outside both packages.
+
 Preview only the intended disposable target. Follow the [source walkthrough](QUICKSTART.md#source-setup) and [recovery steps](QUICKSTART.md#troubleshooting). Inspect reads the root without building. Update previews the reviewed checkout and can display private instructions. Stop editors before apply. The updater appends a missing block when it detects no legacy cues and otherwise replaces only the marked block. Detection is heuristic. Review nested instructions, overrides, unknown files, customizations and both resulting files. Reopen the session. No installer step migrates missions. Only roll out to real projects with separate authorization.
 
 ## Cut a release
@@ -31,7 +33,7 @@ Preview only the intended disposable target. Follow the [source walkthrough](QUI
 
 ```sh
 cd dist
-zip="master-workflow-v1.4.2.zip"
+zip="master-workflow-v1.5.0.zip"
 shasum -a 256 -c "$zip.sha256"
 ```
 
@@ -56,7 +58,7 @@ Set the npm version in `package.json` with each release. Review the canonical lo
 For a standalone trial in a POSIX shell, run from the kit root after packing.
 
 ```sh
-tarball="$PWD/master-workflow-1.4.2.tgz"
+tarball="$PWD/master-workflow-1.5.0.tgz"
 target="$(mktemp -d)" && cd "$target" &&
 npm exec --offline --yes --ignore-scripts --package="$tarball" -- master-workflow init --yes &&
 npm exec --offline --yes --ignore-scripts --package="$tarball" -- master-workflow status &&
@@ -79,13 +81,13 @@ npm owner ls master-workflow
 Stop if ownership or project identity is uncertain. After CI passes and the GitHub release is verified, publish the same reviewed tarball used for the dry run. If npm reports that publication is processing, wait for the expected version and verify the registry before retrying.
 
 ```sh
-npm publish --dry-run ./master-workflow-1.4.2.tgz --access public --tag latest
-npm publish ./master-workflow-1.4.2.tgz --access public --tag latest
+npm publish --dry-run ./master-workflow-1.5.0.tgz --access public --tag latest
+npm publish ./master-workflow-1.5.0.tgz --access public --tag latest
 npm view master-workflow@latest version dist.integrity repository maintainers --json
 npm owner ls master-workflow
 ```
 
-Download with `npm pack master-workflow@1.4.2 --ignore-scripts` in a new empty temporary directory. Compare the tarball byte for byte with the local one, verify the latest tag and publisher and repeat the disposable lifecycle. Verify the live commands below in a disposable project with a fresh npm cache. Compare the README on the public npm page with GitHub and recheck the public ZIP prompt in a fresh session.
+Download with `npm pack master-workflow@1.5.0 --ignore-scripts` in a new empty temporary directory. Compare the tarball byte for byte with the local one, verify the latest tag and publisher and repeat the disposable lifecycle. Verify the live commands below in a disposable project with a fresh npm cache. Compare the README on the public npm page with GitHub and recheck the public ZIP prompt in a fresh session.
 
 ```sh
 npx master-workflow@latest init

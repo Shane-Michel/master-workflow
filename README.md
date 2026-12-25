@@ -62,7 +62,7 @@ To preview removal, run `npx master-workflow@latest remove --dry-run`. See [back
 Place the verified tarball in the parent directory of your project. From the project root, use a POSIX shell or PowerShell.
 
 ```sh
-npm exec --offline --yes --ignore-scripts --package="$PWD/../master-workflow-1.4.2.tgz" -- master-workflow init
+npm exec --offline --yes --ignore-scripts --package="$PWD/../master-workflow-1.5.0.tgz" -- master-workflow init
 ```
 
 The first `--yes` is for npm. The installer still asks before writing. Append `--yes` after `init` for an unattended install.
@@ -72,6 +72,8 @@ The first `--yes` is for npm. The installer still asks before writing. Append `-
 ## Try it
 
 [Fix a ticket counter with a failing regression first](docs/QUICKSTART.md#first-task) or [ask for a plan](docs/QUICKSTART.md#planning-and-steering). Check the inputs, diff, commands, results and anything left unverified. Larger tasks can use optional subagents and a local mission record. Model controls, delegation and native recovery depend on the client and permissions. Markdown cannot enforce tests or keep a session running.
+
+Review how the solution fits the project separately from whether its tests pass. When [resuming work](docs/QUICKSTART.md#feature-and-resume-prompts), confirm which session owns the checkout and check pending jobs before retrying them.
 
 [Quick start](docs/QUICKSTART.md) · [Python preview and update](docs/QUICKSTART.md#source-setup) · [Example files](examples/count-open) · [Troubleshooting](docs/QUICKSTART.md#troubleshooting)
 
